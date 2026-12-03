@@ -1,5 +1,47 @@
-# Vue 3 + Vite
+# FIXXY MOTORSERVICE
 
-This template should help get you started developing with Vue 3 in Vite. The template uses Vue 3 `<script setup>` SFCs, check out the [script setup docs](https://v3.vuejs.org/api/sfc-script-setup.html#sfc-script-setup) to learn more.
+Website for a car repair shop: online service booking, an auto-parts shop, customer account and an admin console.
 
-Learn more about IDE Support for Vue in the [Vue Docs Scaling up Guide](https://vuejs.org/guide/scaling-up/tooling.html#ide-support).
+pnpm monorepo:
+
+| Path | What | Stack |
+|---|---|---|
+| `apps/web` | Website (port 3200) | Next.js App Router, React 19, TypeScript, Tailwind CSS v4, Firebase Auth (Web SDK) |
+| `apps/api` | REST API (port 4000, prefix `/api`) | NestJS, TypeScript, Cloud Firestore + Firebase Auth via `firebase-admin` |
+| `packages/shared` | Types, statuses, business rules, service catalog | TypeScript |
+| `docs/API.md` | HTTP contract between web and api | |
+
+Firebase project: `fixxymotorservice` (`.firebaserc`). The web app only signs users in; all data goes through the API.
+`firestore.rules` denies all client access (`firebase-admin` bypasses rules). The API keeps the legacy collections
+(`products`, `orders`, `appointments`, `users`) so data from the old Vue app still reads correctly.
+
+## Run locally
+
+```bash
+pnpm install
+cp apps/api/.env.example apps/api/.env        # FIREBASE_PROJECT_ID, GOOGLE_APPLICATION_CREDENTIALS (service account JSON, never commit it)
+cp apps/web/.env.example apps/web/.env.local  # NEXT_PUBLIC_FIREBASE_*, NEXT_PUBLIC_API_URL
+pnpm dev                                       # web :3200 + api :4000
+```
+
+Make an admin: in the Firebase console set `role: "admin"` on `users/{uid}`.
+
+Legacy products have no `stock`/`category` and read as out of stock until backfilled:
+`pnpm --filter @fixxy/api db:backfill --stock=10` (dry run), then add `--apply`.
+
+## Checks
+
+```bash
+pnpm typecheck
+pnpm test        # api tests run on the Firestore + Auth emulators (needs Java), project demo-fixxy
+pnpm build       # api build also bundles the Cloud Function into apps/api/dist/functions
+```
+
+## Deploy (run by the owner)
+
+```bash
+firebase deploy --only firestore:rules,firestore:indexes --project fixxymotorservice
+firebase deploy --only functions --project fixxymotorservice   # API as function `api` in asia-southeast1
+```
+
+Hosting the Next.js app (Firebase App Hosting or another host) is not configured yet.

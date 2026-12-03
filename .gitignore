@@ -30,3 +30,13 @@ dist-ssr
 .env.test.local
 .env.production.local
 serviceAccountKey.json
+
+# monorepo
+.next/
+dist/
+.turbo/
+*.tsbuildinfo
+.env*.local
+.env.*
+!.env.example
+apps/*/.env

@@ -1,0 +1,11 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+allowBuilds:
+  esbuild: true
+  "@swc/core": true
+  sharp: true
+
+minimumReleaseAgeExclude:
+  - firebase-tools@15.38.0
