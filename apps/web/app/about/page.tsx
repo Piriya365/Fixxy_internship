@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { Container, PageHeader, SectionHead } from "@/components/ui/Layout";
 import { Reveal } from "@/components/ui/Reveal";
+import { NumberTicker } from "@/components/ui/magic/NumberTicker";
 
 export const metadata: Metadata = {
   title: "About us",
@@ -25,7 +26,9 @@ function Gauge({ label, value }: { label: string; value: number }) {
     <div role="img" aria-label={`${label}: ${value} percent`}>
       <div className="flex items-baseline justify-between gap-4">
         <p className="font-display text-lg font-semibold text-steel-100">{label}</p>
-        <p className="font-mono text-lg font-medium text-orange-300">{value}%</p>
+        <p className="font-mono text-lg font-medium text-orange-300">
+          <NumberTicker value={value} duration={900} delay={200} />%
+        </p>
       </div>
       <div className="mt-2 h-2.5 bg-ink-700">
         <div className="gauge-fill h-full bg-orange-500" style={{ width: `${value}%` }} />
