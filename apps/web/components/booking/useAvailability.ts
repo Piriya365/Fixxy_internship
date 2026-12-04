@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { DayAvailability } from "@fixxy/shared";
-import { api, errorMessage } from "@/lib/api";
+import { api } from "@/lib/api";
+import { useErrorMessage } from "@/lib/error-message";
 
 export type AvailabilityState =
   | { status: "idle" }
@@ -14,6 +15,7 @@ const POLL_MS = 30_000;
 
 /** Live availability for one day: refetched when the date changes, on demand, and every 30 s while mounted. */
 export function useAvailability(date: string | null) {
+  const errorText = useErrorMessage();
   const [state, setState] = useState<AvailabilityState>({ status: "idle" });
   const [tick, setTick] = useState(0);
   const refresh = useCallback(() => setTick((t) => t + 1), []);
@@ -32,7 +34,7 @@ export function useAvailability(date: string | null) {
         if (!controller.signal.aborted) setState({ status: "ready", data });
       })
       .catch((error: unknown) => {
-        if (!controller.signal.aborted) setState({ status: "error", message: errorMessage(error) });
+        if (!controller.signal.aborted) setState({ status: "error", message: errorText(error) });
       });
     return () => controller.abort();
   }, [date, tick]);

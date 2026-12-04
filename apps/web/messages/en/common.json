@@ -1,0 +1,138 @@
+{
+  "meta": {
+    "title": "FIXXY MOTORSERVICE | Car repair, parts and online booking",
+    "description": "Book a bay at FIXXY MOTORSERVICE, check live availability, and order auto parts online. Brakes, engine, tires, cooling, battery and steering."
+  },
+  "skipToContent": "Skip to content",
+  "header": {
+    "nav": {
+      "home": "Home",
+      "shop": "Shop",
+      "about": "About"
+    },
+    "mainNav": "Main",
+    "mobileNav": "Mobile",
+    "search": "Search or jump to",
+    "searchLabel": "Search and jump to pages",
+    "openCart": "Open cart",
+    "openCartCount": "Open cart, {count, plural, one {# item} other {# items}}",
+    "admin": "Admin",
+    "account": "Account",
+    "signIn": "Sign in",
+    "signOut": "Sign out",
+    "signedOut": "Signed out.",
+    "bookService": "Book a service",
+    "browseParts": "Browse parts",
+    "openMenu": "Open menu",
+    "menu": "Menu",
+    "closeMenu": "Close menu"
+  },
+  "theme": {
+    "night": "Night shift",
+    "day": "Day shift",
+    "switchTo": "Switch to {theme}"
+  },
+  "serviceShort": {
+    "brake": "Brakes",
+    "engine": "Engine",
+    "tire": "Tires",
+    "cooling": "Cooling",
+    "battery": "Battery",
+    "steering": "Steering"
+  },
+  "ui": {
+    "close": "Close",
+    "loading": "Loading",
+    "quantity": "Quantity",
+    "decreaseQuantity": "Decrease quantity",
+    "increaseQuantity": "Increase quantity",
+    "dismissMessage": "Dismiss message",
+    "logoHome": "FIXXY MOTORSERVICE, home"
+  },
+  "footer": {
+    "tagline": "Every service is screened and rated so you get the best work on your car.",
+    "supportLine": "Support line",
+    "hours": "Workshop hours",
+    "monSat": "Monday to Saturday",
+    "sunday": "Sunday",
+    "closed": "Closed",
+    "baysPerHour": "Bays per hour",
+    "nav": "Footer",
+    "theShop": "The shop",
+    "links": {
+      "about": "About us",
+      "team": "Our team",
+      "shop": "Parts shop",
+      "account": "Your account"
+    },
+    "popular": "Popular services",
+    "rights": "© {year} FIXXY MOTORSERVICE. All rights reserved."
+  },
+  "palette": {
+    "label": "Command palette",
+    "search": "Search pages, parts and services",
+    "results": "Results",
+    "groups": {
+      "go": "Go to",
+      "actions": "Actions",
+      "book": "Book a service",
+      "parts": "Parts"
+    },
+    "commands": {
+      "home": "Home",
+      "shop": "Shop",
+      "about": "About",
+      "checkout": "Checkout",
+      "account": "Account",
+      "admin": "Admin console",
+      "signOut": "Sign out",
+      "signIn": "Sign in",
+      "signUp": "Create account",
+      "book": "Start a booking",
+      "cart": "Open cart"
+    },
+    "keywords": {
+      "home": "start main",
+      "shop": "parts products catalog buy",
+      "about": "team facility us",
+      "checkout": "pay order basket",
+      "account": "orders appointments profile history",
+      "admin": "dashboard manage stats",
+      "signOut": "log out logout",
+      "signIn": "log in login",
+      "signUp": "register sign up",
+      "book": "appointment schedule service reserve",
+      "cart": "basket",
+      "theme": "theme appearance dark light day night mode",
+      "service": "book appointment"
+    },
+    "searching": "Searching parts...",
+    "empty": "Nothing matches \"{query}\". Try a page name or a part."
+  },
+  "error": {
+    "title": "Something broke on our side",
+    "body": "The page failed to load. Try again, and if it keeps happening, call the workshop.",
+    "retry": "Try again"
+  },
+  "notFound": {
+    "code": "Error 404",
+    "title": "That page isn't here",
+    "body": "The link may be old or mistyped. Try the shop, or book a service.",
+    "home": "Back to home",
+    "browse": "Browse parts"
+  },
+  "loading": {
+    "parts": "Loading parts",
+    "part": "Loading part",
+    "shopTitle": "Shop",
+    "shopDescription": "Parts, fluids, tires and electrical. Orders over {amount} ship free."
+  },
+  "errors": {
+    "generic": "Something went wrong. Try again.",
+    "offline": "Can't reach the FIXXY server. Check your connection and try again.",
+    "unauthorized": "Sign in to continue.",
+    "forbidden": "You don't have access to this.",
+    "notFound": "Not found.",
+    "server": "The server returned an error ({status})."
+  }
+}

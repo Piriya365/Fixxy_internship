@@ -1,8 +1,11 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { BAYS_PER_SLOT, TIME_SLOTS, type Appointment, type DayAvailability, type Profile } from "@fixxy/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Locale } from "@/i18n/routing";
+import { MESSAGES } from "@/i18n/messages";
 import { configureApiAuth } from "@/lib/api";
+import { renderWithIntl } from "@/test/intl";
 import { AuthContext, type AuthApi } from "@/lib/auth-context";
 import { BookingWizard } from "./BookingWizard";
 
@@ -100,12 +103,13 @@ beforeEach(() => {
   configureApiAuth(async () => "test-token");
 });
 
-function renderWizard(ctx: AuthApi = auth(), today = TODAY) {
+function renderWizard(ctx: AuthApi = auth(), today = TODAY, locale: Locale = "en") {
   const user = userEvent.setup();
-  render(
+  renderWithIntl(
     <AuthContext.Provider value={ctx}>
       <BookingWizard today={today} />
     </AuthContext.Provider>,
+    { locale },
   );
   return user;
 }
@@ -229,7 +233,7 @@ describe("BookingWizard slot handling", () => {
     expect(await screen.findByText(/you already have 3 active bookings/i)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /your vehicle and contact/i })).toBeInTheDocument();
     expect(screen.queryByText(/someone else just booked/i)).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /your account/i })).toHaveAttribute("href", "/account?tab=appointments");
+    expect(screen.getByRole("link", { name: /your account/i })).toHaveAttribute("href", "/en/account?tab=appointments");
   });
 
   it("shows other API errors on the form and stays on the vehicle step", async () => {
@@ -263,6 +267,30 @@ describe("BookingWizard slot handling", () => {
     expect(screen.getByText(/sign in to send your booking/i, { selector: "p" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /send booking request/i })).toBeDisabled();
     expect(postCalls()).toHaveLength(0);
+  });
+
+  it("speaks Thai on /th: services, Buddhist-calendar dates, bays and the ticket", async () => {
+    const user = renderWizard(auth(), TODAY, "th");
+    expect(screen.getByRole("heading", { name: "ต้องการบริการอะไร" })).toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: new RegExp(MESSAGES.th.services.brake.title.slice(0, 6)) }));
+    await user.click(screen.getByRole("button", { name: "ถัดไป" }));
+
+    expect(await screen.findByRole("radio", { name: "09:00, ว่าง 2 ช่อง" })).toBeEnabled();
+    expect(screen.getByRole("radio", { name: "10:00, เหลือ 1 ช่อง" })).toBeEnabled();
+    expect(screen.getByRole("radio", { name: "11:00, เต็ม" })).toBeDisabled();
+    expect(screen.getByRole("radio", { name: /3 ธ.ค., วันนี้/ })).toBeChecked();
+    expect(screen.getByRole("radio", { name: /6 ธ.ค., ปิด/ })).toBeDisabled();
+
+    await user.click(screen.getByRole("radio", { name: /^09:00/ }));
+    await user.click(screen.getByRole("button", { name: "ถัดไป" }));
+    await user.type(screen.getByRole("textbox", { name: /^รถยนต์/ }), "Mazda RX-7 1998");
+    await user.click(screen.getByRole("button", { name: "ส่งคำขอจอง" }));
+
+    expect(await screen.findByTestId("booking-code")).toHaveTextContent("BK-7Q2M4D");
+    expect(screen.getByRole("heading", { name: "ส่งคำขอแล้ว" })).toBeInTheDocument();
+    expect(screen.getByText("Booking code")).toBeInTheDocument();
+    expect(screen.getByText(MESSAGES.th.status.appointment.pending)).toBeInTheDocument();
+    expect(screen.getByText("พฤหัส 3 ธ.ค.")).toBeInTheDocument();
   });
 
   it("shows an error with a retry when availability can't be loaded", async () => {

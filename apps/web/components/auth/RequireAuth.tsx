@@ -1,19 +1,17 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { useEffect, type ReactNode } from "react";
 import { Button, ButtonLink, Spinner } from "@/components/ui/Button";
 import { Container, Notice } from "@/components/ui/Layout";
 import { useAuth } from "@/lib/auth-context";
 
 export function AuthNotConfigured() {
+  const t = useTranslations("auth.gate");
   return (
-    <Notice tone="warn" title="Accounts aren't set up on this site yet">
-      <p>
-        You can still browse the shop and check booking times. To turn on sign-in, add the{" "}
-        <code className="font-mono text-steel-100">NEXT_PUBLIC_FIREBASE_*</code> values (API key, auth domain, project ID and app ID) to the web app's environment and restart it.
-      </p>
+    <Notice tone="warn" title={t("notConfiguredTitle")}>
+      <p>{t.rich("notConfigured", { code: (chunks) => <code className="font-mono text-steel-100">{chunks}</code> })}</p>
     </Notice>
   );
 }
@@ -27,8 +25,10 @@ function Centered({ children }: { children: ReactNode }) {
  * to show: a prompt, a spinner, or the page.
  */
 export function RequireAuth({ children, admin = false }: { children: ReactNode; admin?: boolean }) {
+  const t = useTranslations("auth.gate");
   const auth = useAuth();
   const router = useRouter();
+  // Without the locale ("/account"): the router adds it back, and safeNext expects it unprefixed.
   const pathname = usePathname();
 
   useEffect(() => {
@@ -49,7 +49,7 @@ export function RequireAuth({ children, admin = false }: { children: ReactNode; 
     return (
       <Centered>
         <p className="flex items-center gap-3 text-steel-300" role="status">
-          <Spinner /> Checking your session
+          <Spinner /> {t("checkingSession")}
         </p>
       </Centered>
     );
@@ -58,13 +58,15 @@ export function RequireAuth({ children, admin = false }: { children: ReactNode; 
   if (auth.status === "signed-out") {
     return (
       <Centered>
-        <Notice tone="info" title="Sign in to continue">
+        <Notice tone="info" title={t("signInTitle")}>
           <p>
-            Taking you to the sign-in page.{" "}
-            <Link href={`/login?next=${encodeURIComponent(pathname)}`} className="text-orange-300 underline underline-offset-2">
-              Go there now
-            </Link>
-            .
+            {t.rich("redirecting", {
+              link: (chunks) => (
+                <Link href={`/login?next=${encodeURIComponent(pathname)}`} className="text-orange-300 underline underline-offset-2">
+                  {chunks}
+                </Link>
+              ),
+            })}
           </p>
         </Notice>
       </Centered>
@@ -76,7 +78,7 @@ export function RequireAuth({ children, admin = false }: { children: ReactNode; 
       return (
         <Centered>
           <p className="flex items-center gap-3 text-steel-300" role="status">
-            <Spinner /> Checking your access
+            <Spinner /> {t("checkingAccess")}
           </p>
         </Centered>
       );
@@ -84,10 +86,10 @@ export function RequireAuth({ children, admin = false }: { children: ReactNode; 
     if (auth.profileError) {
       return (
         <Centered>
-          <Notice tone="error" title="Couldn't check your access">
+          <Notice tone="error" title={t("accessErrorTitle")}>
             <p>{auth.profileError}</p>
             <Button variant="secondary" size="sm" className="mt-3" onClick={() => void auth.refreshProfile()}>
-              Try again
+              {t("tryAgain")}
             </Button>
           </Notice>
         </Centered>
@@ -96,10 +98,10 @@ export function RequireAuth({ children, admin = false }: { children: ReactNode; 
     if (!auth.isAdmin) {
       return (
         <Centered>
-          <Notice tone="warn" title="Admins only">
-            <p>This area is for FIXXY staff. If you should have access, ask an admin to change your role.</p>
+          <Notice tone="warn" title={t("adminsOnlyTitle")}>
+            <p>{t("adminsOnly")}</p>
             <ButtonLink href="/" variant="secondary" size="sm" className="mt-3">
-              Back to home
+              {t("backHome")}
             </ButtonLink>
           </Notice>
         </Centered>

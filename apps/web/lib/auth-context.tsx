@@ -13,8 +13,9 @@ import {
 } from "firebase/auth";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Profile } from "@fixxy/shared";
-import { api, configureApiAuth, errorMessage } from "./api";
-import { toAuthFlowError } from "./auth-errors";
+import { api, configureApiAuth } from "./api";
+import { useErrorMessage } from "./error-message";
+import { AuthFlowError, toAuthFlowError } from "./auth-errors";
 import { getFirebaseAuth } from "./firebase";
 
 export type AuthStatus = "loading" | "signed-out" | "signed-in";
@@ -53,16 +54,16 @@ const signedOut: AuthApi = {
   profileError: null,
   isAdmin: false,
   signIn: async () => {
-    throw new Error("Sign-in isn't configured.");
+    throw new AuthFlowError("notConfigured");
   },
   signUp: async () => {
-    throw new Error("Sign-up isn't configured.");
+    throw new AuthFlowError("notConfigured");
   },
   signInWithGoogle: async () => {
-    throw new Error("Sign-in isn't configured.");
+    throw new AuthFlowError("notConfigured");
   },
   resetPassword: async () => {
-    throw new Error("Sign-in isn't configured.");
+    throw new AuthFlowError("notConfigured");
   },
   signOut: async () => {},
   setProfile: () => {},
@@ -76,6 +77,7 @@ export function useAuth(): AuthApi {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const errorText = useErrorMessage();
   const firebaseAuth = useMemo(() => getFirebaseAuth(), []);
   const [status, setStatus] = useState<AuthStatus>(firebaseAuth ? "loading" : "signed-out");
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -102,7 +104,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       if (seq !== profileSeq.current) return;
       setProfile(null);
-      setProfileError(errorMessage(error));
+      setProfileError(errorText(error));
     }
   }, []);
 
@@ -136,7 +138,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signIn = useCallback(
     async (email: string, password: string) => {
-      if (!firebaseAuth) throw new Error("Sign-in isn't configured.");
+      if (!firebaseAuth) throw new AuthFlowError("notConfigured");
       try {
         await signInWithEmailAndPassword(firebaseAuth, email, password);
       } catch (error) {
@@ -148,7 +150,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signUp = useCallback(
     async (email: string, password: string, fullName: string) => {
-      if (!firebaseAuth) throw new Error("Sign-up isn't configured.");
+      if (!firebaseAuth) throw new AuthFlowError("notConfigured");
       registering.current = true;
       try {
         const credential = await createUserWithEmailAndPassword(firebaseAuth, email, password);
@@ -173,7 +175,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const signInWithGoogle = useCallback(async () => {
-    if (!firebaseAuth) throw new Error("Sign-in isn't configured.");
+    if (!firebaseAuth) throw new AuthFlowError("notConfigured");
     try {
       await signInWithPopup(firebaseAuth, new GoogleAuthProvider());
     } catch (error) {
@@ -183,7 +185,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const resetPassword = useCallback(
     async (email: string) => {
-      if (!firebaseAuth) throw new Error("Sign-in isn't configured.");
+      if (!firebaseAuth) throw new AuthFlowError("notConfigured");
       try {
         await sendPasswordResetEmail(firebaseAuth, email);
       } catch (error) {

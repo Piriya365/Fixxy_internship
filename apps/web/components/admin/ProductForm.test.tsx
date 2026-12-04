@@ -1,9 +1,11 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Product } from "@fixxy/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { configureApiAuth } from "@/lib/api";
 import { ToastProvider } from "@/lib/toast-context";
+import type { Locale } from "@/i18n/routing";
+import { renderWithIntl } from "@/test/intl";
 import { ProductForm, parseStockDelta, toProductCreate, toProductUpdate } from "./ProductForm";
 
 const product: Product = {
@@ -31,12 +33,13 @@ beforeEach(() => {
   configureApiAuth(async () => "test-token");
 });
 
-function renderForm(p: Product | null, onSaved = vi.fn()) {
+function renderForm(p: Product | null, onSaved = vi.fn(), locale: Locale = "en") {
   const user = userEvent.setup();
-  render(
+  renderWithIntl(
     <ToastProvider>
       <ProductForm product={p} open onClose={() => {}} onSaved={onSaved} />
     </ToastProvider>,
+    { locale },
   );
   return { user, onSaved };
 }
@@ -86,6 +89,16 @@ describe("ProductForm", () => {
     await user.type(screen.getByLabelText("Change by"), "-3");
     await user.click(screen.getByRole("button", { name: "Apply" }));
     expect(await screen.findByText(/stock cannot go below 0/i)).toBeInTheDocument();
+  });
+
+  it("speaks Thai, including validation errors and category names", async () => {
+    const { user } = renderForm(product, vi.fn(), "th");
+    expect(screen.getByRole("heading", { name: "แก้ไขสินค้า" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "อะไหล่" })).toBeInTheDocument();
+    await user.type(screen.getByLabelText("ปรับจำนวน"), "-5");
+    await user.click(screen.getByRole("button", { name: "ปรับสต็อก" }));
+    expect(await screen.findByText("สต็อกจะติดลบ (ตอนนี้มี 4 ชิ้น)")).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("create still sends the initial stock; edit has no initial stock field", async () => {
@@ -148,7 +161,7 @@ describe("product form helpers", () => {
   it("parseStockDelta checks whole non-zero numbers and the floor of 0", () => {
     expect(parseStockDelta("10", 4)).toEqual({ delta: 10 });
     expect(parseStockDelta("-4", 4)).toEqual({ delta: -4 });
-    expect(parseStockDelta("-5", 4)).toHaveProperty("error");
+    expect(parseStockDelta("-5", 4)).toEqual({ error: { key: "belowZero", values: { current: 4 } } });
     expect(parseStockDelta("0", 4)).toHaveProperty("error");
     expect(parseStockDelta("1.5", 4)).toHaveProperty("error");
     expect(parseStockDelta("", 4)).toHaveProperty("error");

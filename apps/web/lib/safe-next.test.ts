@@ -17,6 +17,9 @@ describe("safeNext", () => {
     ["data:text/html,hi"],
     ["account"],
     [""],
+    ["/th//evil.com"],
+    ["/en/%2F/evil.com"],
+    ["/th/%09/evil.com"],
   ])("rejects %j", (value) => {
     expect(safeNext(value)).toBe("/");
   });
@@ -44,5 +47,20 @@ describe("safeNext", () => {
       expect(out.startsWith("//")).toBe(false);
       expect(out.includes("\\")).toBe(false);
     }
+  });
+
+  it("drops a locale prefix, so the locale-aware router doesn't add a second one", () => {
+    expect(safeNext("/th/account")).toBe("/account");
+    expect(safeNext("/en/account?tab=orders#x")).toBe("/account?tab=orders#x");
+    expect(safeNext("/th")).toBe("/");
+    expect(safeNext("/th/")).toBe("/");
+    expect(safeNext("/en?x=1")).toBe("/?x=1");
+    expect(safeNext("/th/en/checkout")).toBe("/checkout");
+  });
+
+  it("leaves paths that only start like a locale alone", () => {
+    expect(safeNext("/there")).toBe("/there");
+    expect(safeNext("/english/x")).toBe("/english/x");
+    expect(safeNext("/shop/th")).toBe("/shop/th");
   });
 });

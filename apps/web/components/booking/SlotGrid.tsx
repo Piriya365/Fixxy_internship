@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { BAYS_PER_SLOT, type DayAvailability } from "@fixxy/shared";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Layout";
@@ -29,11 +30,12 @@ export function SlotGrid({
   onChange: (time: string) => void;
   onRetry: () => void;
 }) {
+  const t = useTranslations("booking.slots");
   if (state.status === "idle") return null;
 
   if (state.status === "loading") {
     return (
-      <div aria-busy="true" aria-label="Loading times" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div aria-busy="true" aria-label={t("loading")} className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {Array.from({ length: 8 }, (_, i) => (
           <div key={i} className="h-[4.25rem] animate-pulse bg-ink-700/60" />
         ))}
@@ -43,10 +45,10 @@ export function SlotGrid({
 
   if (state.status === "error") {
     return (
-      <Notice tone="error" title="Couldn't load times">
+      <Notice tone="error" title={t("errorTitle")}>
         <p>{state.message}</p>
         <Button variant="secondary" size="sm" onClick={onRetry} className="mt-3">
-          Try again
+          {t("retry")}
         </Button>
       </Notice>
     );
@@ -55,17 +57,18 @@ export function SlotGrid({
   const day: DayAvailability = state.data;
   if (day.closed) {
     return (
-      <Notice tone="warn" title="Closed on this day">
-        The workshop is closed on Sundays. Pick another day.
+      <Notice tone="warn" title={t("closedTitle")}>
+        {t("closedBody")}
       </Notice>
     );
   }
 
   return (
-    <div role="radiogroup" aria-label="Time" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+    <div role="radiogroup" aria-label={t("label")} className="grid grid-cols-2 gap-2 sm:grid-cols-4">
       {day.slots.map((slot) => {
         const disabled = !slot.available;
         const selected = value === slot.time && !disabled;
+        const bays = bayLabel(slot, t);
         return (
           <label key={slot.time} className={cn("group block", disabled ? "cursor-not-allowed" : "cursor-pointer")}>
             <input
@@ -76,7 +79,7 @@ export function SlotGrid({
               disabled={disabled}
               onChange={() => onChange(slot.time)}
               className="peer sr-only"
-              aria-label={`${slot.time}, ${bayLabel(slot)}`}
+              aria-label={t("slot", { time: slot.time, bays })}
             />
             <span
               className={cn(
@@ -89,7 +92,7 @@ export function SlotGrid({
             >
               <span className="font-mono text-lg font-medium leading-none">{slot.time}</span>
               <span className="flex items-center justify-between gap-2 text-xs">
-                <span>{bayLabel(slot)}</span>
+                <span>{bays}</span>
                 <Bays remaining={disabled ? 0 : slot.remaining} />
               </span>
             </span>

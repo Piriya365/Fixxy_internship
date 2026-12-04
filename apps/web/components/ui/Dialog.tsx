@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/cn";
 
 type Side = "center" | "right" | "top";
@@ -119,12 +120,13 @@ export function Dialog({ open, onClose, label, side = "center", className, child
   );
 }
 
-export function CloseButton({ onClick, label = "Close" }: { onClick: () => void; label?: string }) {
+export function CloseButton({ onClick, label }: { onClick: () => void; label?: string }) {
+  const t = useTranslations("common.ui");
   return (
     <button
       type="button"
       onClick={onClick}
-      aria-label={label}
+      aria-label={label ?? t("close")}
       className="grid size-9 place-items-center text-steel-400 transition-colors hover:text-orange-300"
     >
       <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden>

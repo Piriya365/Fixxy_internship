@@ -1,12 +1,14 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState, type KeyboardEvent } from "react";
 import type { Appointment, Order } from "@fixxy/shared";
 import { RequireAuth } from "@/components/auth/RequireAuth";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Container, EmptyState, Notice, PageHeader } from "@/components/ui/Layout";
-import { api, errorMessage } from "@/lib/api";
+import { useRouter } from "@/i18n/navigation";
+import { api } from "@/lib/api";
+import { useErrorMessage } from "@/lib/error-message";
 import { useAuth } from "@/lib/auth-context";
 import { ACCOUNT_TABS as TABS, type AccountTab } from "@/lib/account-tabs";
 import { cn } from "@/lib/cn";
@@ -17,8 +19,9 @@ import { ProfileForm } from "./ProfileForm";
 type Loaded<T> = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; items: T[] };
 
 function Skeleton() {
+  const t = useTranslations("account.list");
   return (
-    <div aria-busy="true" aria-label="Loading" className="space-y-2">
+    <div aria-busy="true" aria-label={t("loading")} className="space-y-2">
       {[0, 1, 2].map((i) => (
         <div key={i} className="h-[4.5rem] animate-pulse bg-ink-800" />
       ))}
@@ -27,6 +30,8 @@ function Skeleton() {
 }
 
 function AccountBody({ initialTab }: { initialTab: AccountTab }) {
+  const t = useTranslations("account");
+  const errorText = useErrorMessage();
   const router = useRouter();
   const { profile, user } = useAuth();
   const [tab, setTab] = useState<AccountTab>(initialTab);
@@ -37,8 +42,8 @@ function AccountBody({ initialTab }: { initialTab: AccountTab }) {
     setOrders({ status: "loading" });
     setAppointments({ status: "loading" });
     const [o, a] = await Promise.allSettled([api.me.orders(), api.me.appointments()]);
-    setOrders(o.status === "fulfilled" ? { status: "ready", items: o.value } : { status: "error", message: errorMessage(o.reason) });
-    setAppointments(a.status === "fulfilled" ? { status: "ready", items: a.value } : { status: "error", message: errorMessage(a.reason) });
+    setOrders(o.status === "fulfilled" ? { status: "ready", items: o.value } : { status: "error", message: errorText(o.reason) });
+    setAppointments(a.status === "fulfilled" ? { status: "ready", items: a.value } : { status: "error", message: errorText(a.reason) });
   }, []);
 
   useEffect(() => {
@@ -66,10 +71,10 @@ function AccountBody({ initialTab }: { initialTab: AccountTab }) {
     if (state.status === "loading") return <Skeleton />;
     if (state.status === "error")
       return (
-        <Notice tone="error" title="Couldn't load this list">
+        <Notice tone="error" title={t("list.errorTitle")}>
           <p>{state.message}</p>
           <Button variant="secondary" size="sm" className="mt-3" onClick={() => void load()}>
-            Try again
+            {t("list.retry")}
           </Button>
         </Notice>
       );
@@ -79,33 +84,33 @@ function AccountBody({ initialTab }: { initialTab: AccountTab }) {
   return (
     <>
       <PageHeader
-        title="Your account"
-        description={profile?.fullName ? `Signed in as ${profile.fullName}.` : user?.email ? `Signed in as ${user.email}.` : undefined}
+        title={t("header.title")}
+        description={profile?.fullName ? t("header.signedInAs", { name: profile.fullName }) : user?.email ? t("header.signedInAs", { name: user.email }) : undefined}
         meta={user?.email}
       />
       <Container className="py-8 sm:py-10">
-        <div role="tablist" aria-label="Account sections" className="flex gap-1 border-b border-ink-600">
-          {TABS.map((t, i) => (
+        <div role="tablist" aria-label={t("tabs.label")} className="flex gap-1 border-b border-ink-600">
+          {TABS.map((item, i) => (
             <button
-              key={t.id}
-              id={`tab-${t.id}`}
+              key={item.id}
+              id={`tab-${item.id}`}
               type="button"
               role="tab"
-              aria-selected={tab === t.id}
-              aria-controls={`panel-${t.id}`}
-              tabIndex={tab === t.id ? 0 : -1}
-              onClick={() => selectTab(t.id)}
+              aria-selected={tab === item.id}
+              aria-controls={`panel-${item.id}`}
+              tabIndex={tab === item.id ? 0 : -1}
+              onClick={() => selectTab(item.id)}
               onKeyDown={(e) => onTabKey(e, i)}
               className={cn(
                 "relative -mb-px border-b-2 px-4 py-3 font-display text-base font-semibold transition-colors",
-                tab === t.id ? "border-orange-500 text-steel-100" : "border-transparent text-steel-400 hover:text-steel-100",
+                tab === item.id ? "border-orange-500 text-steel-100" : "border-transparent text-steel-400 hover:text-steel-100",
               )}
             >
-              {t.label}
-              {t.id !== "profile" && (
+              {t(`tabs.${item.id}`)}
+              {item.id !== "profile" && (
                 <span className="ml-2 font-mono text-xs text-steel-500">
-                  {(t.id === "orders" ? orders : appointments).status === "ready"
-                    ? ((t.id === "orders" ? orders : appointments) as { items: unknown[] }).items.length
+                  {(item.id === "orders" ? orders : appointments).status === "ready"
+                    ? ((item.id === "orders" ? orders : appointments) as { items: unknown[] }).items.length
                     : ""}
                 </span>
               )}
@@ -118,8 +123,8 @@ function AccountBody({ initialTab }: { initialTab: AccountTab }) {
             {tab === "orders" &&
               renderList(
                 orders,
-                <EmptyState title="No orders yet" action={<ButtonLink href="/shop">Browse parts</ButtonLink>}>
-                  When you order parts, you can follow each one here.
+                <EmptyState title={t("orders.emptyTitle")} action={<ButtonLink href="/shop">{t("orders.emptyAction")}</ButtonLink>}>
+                  {t("orders.emptyBody")}
                 </EmptyState>,
                 (items) => (
                   <ul className="space-y-3">
@@ -134,8 +139,8 @@ function AccountBody({ initialTab }: { initialTab: AccountTab }) {
             {tab === "appointments" &&
               renderList(
                 appointments,
-                <EmptyState title="No appointments yet" action={<ButtonLink href="/#book">Book a service</ButtonLink>}>
-                  Book a bay and it will show up here with its status.
+                <EmptyState title={t("appointments.emptyTitle")} action={<ButtonLink href="/#book">{t("appointments.emptyAction")}</ButtonLink>}>
+                  {t("appointments.emptyBody")}
                 </EmptyState>,
                 (items) => (
                   <ul className="space-y-3">

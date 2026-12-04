@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Order, Product } from "@fixxy/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -7,6 +7,8 @@ import { AuthContext, type AuthApi } from "@/lib/auth-context";
 import { CART_STORAGE_KEY, type CartLine } from "@/lib/cart";
 import { CartProvider } from "@/lib/cart-context";
 import { ToastProvider } from "@/lib/toast-context";
+import type { Locale } from "@/i18n/routing";
+import { renderWithIntl } from "@/test/intl";
 import { CheckoutView } from "./CheckoutView";
 
 const auth: AuthApi = {
@@ -96,9 +98,9 @@ beforeEach(() => {
   window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify([line({}), line({ productId: "p2", name: "Old oil", price: 700, quantity: 1 })]));
 });
 
-function renderCheckout() {
+function renderCheckout(locale: Locale = "en") {
   const user = userEvent.setup();
-  render(
+  renderWithIntl(
     <ToastProvider>
       <AuthContext.Provider value={auth}>
         <CartProvider>
@@ -106,6 +108,7 @@ function renderCheckout() {
         </CartProvider>
       </AuthContext.Provider>
     </ToastProvider>,
+    { locale },
   );
   return user;
 }
@@ -176,7 +179,7 @@ describe("CheckoutView", () => {
 
     expect(await screen.findByText(/you already have 5 open orders/i)).toBeInTheDocument();
     expect(screen.getByText("Order not placed")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /your account/i })).toHaveAttribute("href", "/account?tab=orders");
+    expect(screen.getByRole("link", { name: /your account/i })).toHaveAttribute("href", "/en/account?tab=orders");
     expect(screen.queryByText(/prices changed since/i)).not.toBeInTheDocument();
   });
 
@@ -197,5 +200,20 @@ describe("CheckoutView", () => {
     expect(screen.getByText("Old oil")).toBeInTheDocument();
     expect(screen.getByText("Brake pad")).toBeInTheDocument();
     expect(JSON.parse(window.localStorage.getItem(CART_STORAGE_KEY) ?? "[]")).toHaveLength(2);
+  });
+
+  it("speaks Thai: labels, payment names in Thai only, toasts and the receipt", async () => {
+    const user = renderCheckout("th");
+    expect(await screen.findByRole("button", { name: "สั่งซื้อ ฿950" })).toBeEnabled();
+    expect(screen.getByText(/ราคา Brake pad เปลี่ยนจาก ฿500 เป็น ฿450/)).toBeInTheDocument();
+    expect(screen.getByText("สรุปคำสั่งซื้อ")).toBeInTheDocument();
+    expect(screen.getByText("เก็บเงินปลายทาง")).toBeInTheDocument();
+    expect(screen.queryByText("Cash on delivery")).not.toBeInTheDocument();
+
+    await user.type(screen.getByLabelText(/^ที่อยู่จัดส่ง/), "1 Test Road, Chiang Mai");
+    await user.click(screen.getByRole("button", { name: "สั่งซื้อ ฿950" }));
+    expect(await screen.findByTestId("order-code")).toHaveTextContent("FX-24A7K9");
+    expect(screen.getByText("รับคำสั่งซื้อแล้ว")).toBeInTheDocument();
+    expect(screen.getByText(/สั่งซื้อแล้ว รหัสของคุณคือ FX-24A7K9/)).toBeInTheDocument();
   });
 });

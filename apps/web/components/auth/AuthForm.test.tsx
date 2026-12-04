@@ -1,13 +1,19 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthContext, type AuthApi } from "@/lib/auth-context";
 import { AuthFlowError } from "@/lib/auth-errors";
 import { ToastProvider } from "@/lib/toast-context";
+import type { Locale } from "@/i18n/routing";
+import { renderWithIntl } from "@/test/intl";
 import { AuthForm } from "./AuthForm";
 
 const replace = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ replace, push: vi.fn() }) }));
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  useRouter: () => ({ replace, push: vi.fn() }),
+  usePathname: () => "/en/login",
+}));
 
 function makeAuth(over: Partial<AuthApi> = {}): AuthApi {
   return {
@@ -28,14 +34,15 @@ function makeAuth(over: Partial<AuthApi> = {}): AuthApi {
   };
 }
 
-function renderForm(mode: "login" | "register", auth: AuthApi, next?: string) {
+function renderForm(mode: "login" | "register", auth: AuthApi, next?: string, locale: Locale = "en") {
   const user = userEvent.setup();
-  render(
+  renderWithIntl(
     <ToastProvider>
       <AuthContext.Provider value={auth}>
         <AuthForm mode={mode} next={next} />
       </AuthContext.Provider>
     </ToastProvider>,
+    { locale },
   );
   return user;
 }
@@ -61,7 +68,7 @@ describe("AuthForm", () => {
   });
 
   it("shows a friendly inline error when sign-in fails", async () => {
-    const auth = makeAuth({ signIn: vi.fn().mockRejectedValue(new AuthFlowError("Email or password is wrong.")) });
+    const auth = makeAuth({ signIn: vi.fn().mockRejectedValue(new AuthFlowError("wrongCredentials")) });
     const user = renderForm("login", auth);
     await user.type(screen.getByLabelText(/^Email/), "a@b.co");
     await user.type(screen.getByLabelText(/^Password/), "nope");
@@ -77,7 +84,7 @@ describe("AuthForm", () => {
   });
 
   it("a closed Google window shows a quiet note, not an error", async () => {
-    const auth = makeAuth({ signInWithGoogle: vi.fn().mockRejectedValue(new AuthFlowError("The Google window was closed before sign-in finished. Try again when you're ready.", true)) });
+    const auth = makeAuth({ signInWithGoogle: vi.fn().mockRejectedValue(new AuthFlowError("popupClosed", true)) });
     const user = renderForm("login", auth);
     await user.click(screen.getByRole("button", { name: "Continue with Google" }));
     expect(await screen.findByRole("status")).toHaveTextContent(/window was closed/i);
@@ -85,7 +92,7 @@ describe("AuthForm", () => {
   });
 
   it("explains when the Google provider is switched off", async () => {
-    const auth = makeAuth({ signInWithGoogle: vi.fn().mockRejectedValue(new AuthFlowError("This sign-in method isn't turned on yet. Ask the shop to enable it in Firebase.")) });
+    const auth = makeAuth({ signInWithGoogle: vi.fn().mockRejectedValue(new AuthFlowError("notEnabled")) });
     const user = renderForm("login", auth);
     await user.click(screen.getByRole("button", { name: "Continue with Google" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/isn't turned on yet/i);
@@ -113,11 +120,37 @@ describe("AuthForm", () => {
     expect(screen.queryByRole("button", { name: "Forgot password?" })).not.toBeInTheDocument();
   });
 
-  it("redirects a signed-in visitor to a safe destination only", () => {
+  it("redirects a signed-in visitor to a safe destination only, in the current language", () => {
     renderForm("login", makeAuth({ status: "signed-in" }), "//evil.com");
-    expect(replace).toHaveBeenCalledWith("/");
+    expect(replace).toHaveBeenCalledWith("/en");
     replace.mockReset();
     renderForm("login", makeAuth({ status: "signed-in" }), "/account?tab=orders");
-    expect(replace).toHaveBeenCalledWith("/account?tab=orders");
+    expect(replace).toHaveBeenCalledWith("/en/account?tab=orders");
+  });
+
+  it("never doubles the locale when next already carries one", () => {
+    renderForm("login", makeAuth({ status: "signed-in" }), "/en/account", "th");
+    expect(replace).toHaveBeenCalledWith("/th/account");
+  });
+
+  it("links to register with an unprefixed next", () => {
+    renderForm("login", makeAuth(), "/th/checkout");
+    expect(screen.getByRole("link", { name: "Create an account" })).toHaveAttribute("href", "/en/register?next=%2Fcheckout");
+  });
+
+  it("speaks Thai, including the translated Firebase error", async () => {
+    const auth = makeAuth({ signIn: vi.fn().mockRejectedValue(new AuthFlowError("wrongCredentials")) });
+    const user = renderForm("login", auth, undefined, "th");
+    expect(screen.getByRole("heading", { name: "ยินดีต้อนรับกลับมา" })).toBeInTheDocument();
+    await user.type(screen.getByLabelText(/^อีเมล/), "a@b.co");
+    await user.type(screen.getByLabelText(/^รหัสผ่าน/), "nope");
+    await user.click(screen.getByRole("button", { name: "เข้าสู่ระบบ" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("อีเมลหรือรหัสผ่านไม่ถูกต้อง");
+  });
+
+  it("shows the not-configured notice in Thai, keeping the variable names", () => {
+    renderForm("login", makeAuth({ configured: false }), undefined, "th");
+    expect(screen.getByText("เว็บไซต์นี้ยังไม่ได้เปิดระบบบัญชีผู้ใช้")).toBeInTheDocument();
+    expect(screen.getByText("NEXT_PUBLIC_FIREBASE_*")).toBeInTheDocument();
   });
 });

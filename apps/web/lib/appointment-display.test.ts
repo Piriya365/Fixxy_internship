@@ -1,4 +1,6 @@
+import type { ServiceSlug } from "@fixxy/shared";
 import { describe, expect, it } from "vitest";
+import { MESSAGES } from "@/i18n/messages";
 import { describeAppointment } from "./appointment-display";
 
 const base = {
@@ -38,6 +40,16 @@ describe("describeAppointment", () => {
     const v = describeAppointment({ ...base, date: "", timeSlot: undefined as never, vehicle: undefined as never, customerPhone: undefined as never });
     expect(v.when).toBe("Date to be confirmed");
     expect(JSON.stringify(v)).not.toMatch(/undefined|null/);
+  });
+
+  it("speaks Thai when given the Thai text, service names and locale", () => {
+    const th = MESSAGES.th;
+    const options = { locale: "th" as const, text: th.account.display, serviceTitle: (slug: ServiceSlug) => th.services[slug].title };
+    const v = describeAppointment(base, options);
+    expect(v.service).toBe(th.services.brake.title);
+    expect(v.when).toBe("พฤหัส 3 ธ.ค., 09:00");
+    const legacy = describeAppointment({ ...base, serviceSlug: "" as never, vehicle: "", customerPhone: "", date: "" }, options);
+    expect(legacy).toMatchObject({ service: "รอยืนยันบริการ", vehicle: "ไม่ได้ระบุรถยนต์", phone: "ไม่มีเบอร์โทร", when: "09:00" });
   });
 
   it("keeps an unrecognised date as written", () => {

@@ -1,0 +1,82 @@
+{
+  "meta": {
+    "title": "Home | FIXXY MOTORSERVICE"
+  },
+  "hero": {
+    "title": "Maintenance and repair, booked by the hour",
+    "body": "Pick a service, see which bays are free, and lock in a time online. Need parts, accessories or tools? Order them from the shop; orders over {amount} ship free.",
+    "book": "Book a service",
+    "browse": "Browse parts"
+  },
+  "sheet": {
+    "carAlt": "Photo of a grey sports coupe with pop-up headlights, marked with service points",
+    "vehicle": "Vehicle",
+    "vehicleValue": "Service points, coupe",
+    "hours": "Workshop hours",
+    "hoursValue": "Mon-Sat 09:00-18:00",
+    "capacity": "Capacity",
+    "capacityValue": "{count, plural, one {# bay} other {# bays}} every hour",
+    "lights": "Lights",
+    "hood": "Hood",
+    "door": "Door",
+    "points": "Service points",
+    "details": "{title}, details"
+  },
+  "catalog": {
+    "title": "Our services",
+    "count": "{count, plural, one {# service} other {# services}}",
+    "description": "Every job starts with an inspection. Costs are estimates; we confirm the final price before any work begins.",
+    "service": "Service",
+    "time": "Time",
+    "estimatedCost": "Estimated cost",
+    "cost": "Cost",
+    "details": "Details",
+    "detailsLabel": "{title}, details"
+  },
+  "dialog": {
+    "label": "{title}, details",
+    "fallbackLabel": "Service details",
+    "symptoms": "Common symptoms",
+    "included": "What is included",
+    "estimatedCost": "Estimated cost",
+    "timeInBay": "Time in the bay",
+    "close": "Close",
+    "book": "Book this service"
+  },
+  "strip": {
+    "label": "Services",
+    "freeShipping": "Parts ship free over {amount}",
+    "bookOnline": "Book online, by the hour"
+  },
+  "video": {
+    "title": "Maintenance & repairs",
+    "meta": "Video, 2 min 20 s",
+    "fallback": "Your browser can't play this video. You can download it from /image/video.mp4."
+  },
+  "howTo": {
+    "title": "How to service your car",
+    "intro": "Rather than letting your service go by, take these steps to keep your car in good shape until you can afford a full service.",
+    "steps": {
+      "appointment": {
+        "title": "Make an appointment",
+        "body": "FIXXY makes it easy to schedule online in a few simple steps, so booking a bay takes a minute."
+      },
+      "select": {
+        "title": "Select service",
+        "body": "We specialize in car services and have more than 20 years of experience. We are car guys from day one, and we love and respect cars."
+      },
+      "confirm": {
+        "title": "Confirm request",
+        "body": "Has your request been confirmed? Cutting no-shows, saving time and focusing on serving clients is our top criterion."
+      },
+      "collect": {
+        "title": "Get your car",
+        "body": "Every job ends with a vehicle inspection that keeps your car reliable, safe and fully functioning, based on the manufacturer's guidelines."
+      }
+    }
+  },
+  "book": {
+    "title": "Request an appointment online",
+    "description": "Choose a service and a free time. After you send the request, a representative will call you back to confirm."
+  }
+}

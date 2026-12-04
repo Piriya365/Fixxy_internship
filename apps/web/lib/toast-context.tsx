@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { cn } from "./cn";
 
 export type ToastTone = "success" | "info" | "error";
@@ -28,6 +29,7 @@ const TONE_BAR: Record<ToastTone, string> = {
 };
 
 export function ToastProvider({ children }: { children: ReactNode }) {
+  const tUi = useTranslations("common.ui");
   const [items, setItems] = useState<ToastItem[]>([]);
   const nextId = useRef(1);
   const timers = useRef(new Map<number, ReturnType<typeof setTimeout>>());
@@ -75,7 +77,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               type="button"
               onClick={() => dismiss(t.id)}
               className="px-3 text-steel-400 transition-colors hover:text-steel-100"
-              aria-label="Dismiss message"
+              aria-label={tUi("dismissMessage")}
             >
               <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden>
                 <path d="M3 3l10 10M13 3L3 13" stroke="currentColor" strokeWidth="1.5" />

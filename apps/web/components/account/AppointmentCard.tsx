@@ -1,14 +1,16 @@
 "use client";
 
+import { useLocale, useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { CUSTOMER_CANCELLABLE, type Appointment } from "@fixxy/shared";
 import { Button } from "@/components/ui/Button";
 import { Stamp } from "@/components/ui/Stamp";
-import { api, errorMessage } from "@/lib/api";
+import { api } from "@/lib/api";
+import { useErrorMessage } from "@/lib/error-message";
 import { cn } from "@/lib/cn";
-import { describeAppointment } from "@/lib/appointment-display";
+import { useDescribeAppointment } from "@/lib/appointment-display";
 import { formatDateTime } from "@/lib/format";
-import { APPOINTMENT_LABEL, APPOINTMENT_TONE } from "@/lib/status";
+import { APPOINTMENT_TONE } from "@/lib/status";
 import { useToast } from "@/lib/toast-context";
 import { AppointmentTimeline } from "./StatusTimeline";
 
@@ -21,6 +23,11 @@ export function AppointmentCard({
   defaultOpen?: boolean;
   onChange: (updated: Appointment) => void;
 }) {
+  const t = useTranslations("account.appointment");
+  const tStatus = useTranslations("status");
+  const errorText = useErrorMessage();
+  const locale = useLocale();
+  const describeAppointment = useDescribeAppointment();
   const { toast } = useToast();
   const [open, setOpen] = useState(defaultOpen);
   const [confirming, setConfirming] = useState(false);
@@ -36,10 +43,10 @@ export function AppointmentCard({
       const updated = await api.appointments.cancel(appointment.id);
       onChange(updated);
       setConfirming(false);
-      toast(`Appointment ${updated.code} cancelled.`, "info");
+      toast(t("cancelled", { code: updated.code }), "info");
     } catch (error) {
       // 409: it moved past the point where customers can cancel; the message explains.
-      toast(errorMessage(error), "error");
+      toast(errorText(error), "error");
       setConfirming(false);
     } finally {
       setBusy(false);
@@ -65,7 +72,7 @@ export function AppointmentCard({
           </span>
         </span>
         <span className="flex items-center gap-3">
-          <Stamp tone={APPOINTMENT_TONE[appointment.status]}>{APPOINTMENT_LABEL[appointment.status]}</Stamp>
+          <Stamp tone={APPOINTMENT_TONE[appointment.status]}>{tStatus(`appointment.${appointment.status}`)}</Stamp>
           <svg viewBox="0 0 12 8" width="12" height="8" aria-hidden className={cn("text-steel-400 transition-transform", open && "rotate-180")}>
             <path d="M1 1l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.5" />
           </svg>
@@ -77,22 +84,22 @@ export function AppointmentCard({
 
         <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
           <div>
-            <dt className="text-steel-400">Customer</dt>
+            <dt className="text-steel-400">{t("customer")}</dt>
             <dd className="text-steel-100">{view.customer}</dd>
             <dd className="font-mono text-steel-300">{view.phone}</dd>
           </div>
           <div>
-            <dt className="text-steel-400">Requested</dt>
-            <dd className="font-mono text-steel-100">{formatDateTime(appointment.createdAt)}</dd>
+            <dt className="text-steel-400">{t("requested")}</dt>
+            <dd className="font-mono text-steel-100">{formatDateTime(appointment.createdAt, locale)}</dd>
           </div>
           {view.legacy && (
             <div className="sm:col-span-2">
-              <dd className="text-steel-400">This booking was made on our old site, so some details may be missing. Call the shop to confirm the time.</dd>
+              <dd className="text-steel-400">{t("legacy")}</dd>
             </div>
           )}
           {appointment.message && (
             <div className="sm:col-span-2">
-              <dt className="text-steel-400">Your note</dt>
+              <dt className="text-steel-400">{t("note")}</dt>
               <dd className="text-steel-200">{appointment.message}</dd>
             </div>
           )}
@@ -101,18 +108,18 @@ export function AppointmentCard({
         {cancellable && (
           <div className="border-t border-ink-700 pt-4">
             {confirming ? (
-              <div role="alertdialog" aria-label="Confirm cancellation" className="flex flex-wrap items-center gap-3">
-                <p className="text-sm text-steel-200">Cancel this booking? The bay is released for others.</p>
+              <div role="alertdialog" aria-label={t("confirmLabel")} className="flex flex-wrap items-center gap-3">
+                <p className="text-sm text-steel-200">{t("confirmText")}</p>
                 <Button variant="danger" size="sm" loading={busy} onClick={cancel}>
-                  Yes, cancel it
+                  {t("confirmYes")}
                 </Button>
                 <Button variant="ghost" size="sm" onClick={() => setConfirming(false)} disabled={busy}>
-                  Keep it
+                  {t("keep")}
                 </Button>
               </div>
             ) : (
               <Button variant="secondary" size="sm" onClick={() => setConfirming(true)}>
-                Cancel appointment
+                {t("cancel")}
               </Button>
             )}
           </div>

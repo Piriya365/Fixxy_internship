@@ -1,27 +1,31 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { THEME_STORAGE_KEY } from "@/lib/theme";
 import { ThemeProvider } from "@/lib/theme-context";
 import { UIProvider } from "@/lib/ui-context";
+import { renderWithIntl } from "@/test/intl";
 import { CommandPalette, scoreCommand } from "./CommandPalette";
 
 const push = vi.fn();
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push, replace: vi.fn() }),
-  usePathname: () => "/shop",
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  useRouter: () => ({ push, replace: vi.fn(), prefetch: vi.fn() }),
+  // next-intl reads the real (prefixed) path and strips the locale.
+  usePathname: () => "/en/shop",
 }));
 
 const fetchMock = vi.fn();
 
-function setup() {
+function setup(locale: "en" | "th" = "en") {
   const user = userEvent.setup();
-  render(
+  renderWithIntl(
     <ThemeProvider>
       <UIProvider>
         <CommandPalette />
       </UIProvider>
     </ThemeProvider>,
+    { locale },
   );
   return user;
 }
@@ -122,7 +126,7 @@ describe("<CommandPalette>", () => {
     const user = setup();
     await user.keyboard("{Control>}k{/Control}");
     await user.type(screen.getByRole("combobox"), "sho{Enter}");
-    expect(push).toHaveBeenCalledWith("/shop");
+    expect(push).toHaveBeenCalledWith("/en/shop");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
@@ -135,7 +139,7 @@ describe("<CommandPalette>", () => {
     expect(screen.getAllByRole("option")[1]).toHaveAttribute("aria-selected", "true");
     expect(input.getAttribute("aria-activedescendant")).toBe(screen.getAllByRole("option")[1]?.id);
     await user.keyboard("{Enter}");
-    expect(push).toHaveBeenCalledWith("/shop");
+    expect(push).toHaveBeenCalledWith("/en/shop");
   });
 
   it("closes on Escape", async () => {
@@ -155,6 +159,28 @@ describe("<CommandPalette>", () => {
     const hit = await screen.findByRole("option", { name: /oil filter/i });
     expect(String(fetchMock.mock.calls.at(-1)?.[0])).toContain("/products?q=oil");
     await user.click(hit);
-    expect(push).toHaveBeenCalledWith("/shop/abc123");
+    expect(push).toHaveBeenCalledWith("/en/shop/abc123");
+  });
+});
+
+describe("<CommandPalette> in Thai", () => {
+  it("shows Thai labels, still matches English keywords, and keeps the Thai locale in links", async () => {
+    const user = setup("th");
+    await user.keyboard("{Control>}k{/Control}");
+    expect(screen.getByRole("dialog", { name: "แถบคำสั่ง" })).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("ค้นหาหน้า อะไหล่ และบริการ")).toBeInTheDocument();
+    expect(options()).toEqual(expect.arrayContaining(["หน้าแรก", "ร้านอะไหล่", "เปิดตะกร้า"]));
+    expect(screen.getByText("ไปที่")).toBeInTheDocument();
+
+    await user.type(screen.getByRole("combobox"), "เบรก");
+    expect(options().some((l) => l.includes("ซ่อมและบำรุงรักษาระบบเบรก"))).toBe(true);
+
+    await user.clear(screen.getByRole("combobox"));
+    await user.type(screen.getByRole("combobox"), "basket");
+    expect(options()).toEqual(expect.arrayContaining(["ชำระเงิน", "เปิดตะกร้า"]));
+
+    await user.clear(screen.getByRole("combobox"));
+    await user.type(screen.getByRole("combobox"), "ร้าน{Enter}");
+    expect(push).toHaveBeenCalledWith("/th/shop");
   });
 });

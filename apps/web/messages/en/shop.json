@@ -1,0 +1,90 @@
+{
+  "meta": {
+    "title": "Shop",
+    "description": "Auto parts, oil and fluids, tires, electrical parts and accessories from FIXXY MOTORSERVICE."
+  },
+  "page": {
+    "title": "Shop",
+    "description": "Parts, fluids, tires and electrical. Orders over {threshold} ship free.",
+    "count": "{count, plural, one {# part} other {# parts}}",
+    "unavailableTitle": "The shop is unavailable right now",
+    "tryLater": "Try again in a moment.",
+    "tryAgain": "Try again",
+    "noMatchTitle": "No parts match those filters",
+    "noMatchBody": "Try a broader search or remove a filter.",
+    "emptyTitle": "No parts listed yet",
+    "emptyBody": "Check back soon, or call us to ask about a part.",
+    "clearFilters": "Clear filters"
+  },
+  "controls": {
+    "searchPlaceholder": "Search parts, brands, part numbers",
+    "searchLabel": "Search parts",
+    "search": "Search",
+    "brand": "Brand",
+    "allBrands": "All brands",
+    "sortBy": "Sort by",
+    "onSale": "On sale",
+    "category": "Category",
+    "all": "All",
+    "clearFilters": "Clear filters"
+  },
+  "sort": {
+    "newest": "Newest",
+    "price_asc": "Price, low to high",
+    "price_desc": "Price, high to low",
+    "name": "Name, A to Z"
+  },
+  "card": {
+    "sale": "Sale",
+    "saleOff": "Sale -{off}%",
+    "percentOff": ", {off} percent off",
+    "addNamed": "Add {name} to cart",
+    "soldOutNamed": "{name}, out of stock",
+    "quickViewNamed": "Quick view {name}"
+  },
+  "buy": {
+    "addToCart": "Add to cart",
+    "outOfStock": "Out of stock",
+    "quantityFor": "Quantity for {name}",
+    "inCart": "{count} in your cart.",
+    "openCart": "Open cart"
+  },
+  "quickView": {
+    "label": "Quick view",
+    "labelNamed": "Quick view, {name}",
+    "noDescription": "No description yet.",
+    "fullDetails": "Full details"
+  },
+  "stock": {
+    "out": "Out of stock",
+    "low": "Only {count} left",
+    "in": "In stock"
+  },
+  "toast": {
+    "added": "Added {name} to your cart.",
+    "capped": "Only {stock} of {name} in stock. Your cart has them all.",
+    "outOfStock": "{name} is out of stock.",
+    "cartFull": "Your cart is full. Check out first, then add more."
+  },
+  "product": {
+    "unavailableMeta": "Part unavailable",
+    "metaDescription": "{brand} {name} at FIXXY MOTORSERVICE.",
+    "errorTitle": "This part can't be shown right now",
+    "backToShop": "Back to the shop",
+    "breadcrumb": "Breadcrumb",
+    "shop": "Shop",
+    "onSale": "On sale",
+    "noDescription": "No description yet.",
+    "specs": {
+      "brand": "Brand",
+      "category": "Category",
+      "partNumber": "Part number",
+      "inStock": "In stock",
+      "units": "{count, plural, one {# unit} other {# units}}",
+      "none": "None",
+      "shipping": "Shipping",
+      "shippingValue": "{fee}, free over {threshold}",
+      "listed": "Listed"
+    }
+  }
+}

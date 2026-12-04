@@ -1,0 +1,90 @@
+{
+  "meta": {
+    "title": "ร้านอะไหล่",
+    "description": "อะไหล่รถยนต์ น้ำมันและของเหลว ยาง อะไหล่ระบบไฟฟ้า และอุปกรณ์เสริมจาก FIXXY MOTORSERVICE"
+  },
+  "page": {
+    "title": "ร้านอะไหล่",
+    "description": "อะไหล่ ของเหลว ยาง และระบบไฟฟ้า สั่งซื้อครบ {threshold} ส่งฟรี",
+    "count": "{count} รายการ",
+    "unavailableTitle": "ร้านอะไหล่ใช้งานไม่ได้ในขณะนี้",
+    "tryLater": "ลองใหม่อีกครั้งในอีกสักครู่",
+    "tryAgain": "ลองอีกครั้ง",
+    "noMatchTitle": "ไม่พบอะไหล่ที่ตรงกับตัวกรอง",
+    "noMatchBody": "ลองค้นหาให้กว้างขึ้น หรือเอาตัวกรองออก",
+    "emptyTitle": "ยังไม่มีอะไหล่ในร้าน",
+    "emptyBody": "แวะกลับมาใหม่เร็วๆ นี้ หรือโทรสอบถามอะไหล่ที่ต้องการ",
+    "clearFilters": "ล้างตัวกรอง"
+  },
+  "controls": {
+    "searchPlaceholder": "ค้นหาอะไหล่ แบรนด์ หรือรหัสอะไหล่",
+    "searchLabel": "ค้นหาอะไหล่",
+    "search": "ค้นหา",
+    "brand": "แบรนด์",
+    "allBrands": "ทุกแบรนด์",
+    "sortBy": "เรียงตาม",
+    "onSale": "ลดราคา",
+    "category": "หมวดหมู่",
+    "all": "ทั้งหมด",
+    "clearFilters": "ล้างตัวกรอง"
+  },
+  "sort": {
+    "newest": "ใหม่ล่าสุด",
+    "price_asc": "ราคา ต่ำไปสูง",
+    "price_desc": "ราคา สูงไปต่ำ",
+    "name": "ชื่อ A ถึง Z"
+  },
+  "card": {
+    "sale": "ลดราคา",
+    "saleOff": "ลด {off}%",
+    "percentOff": ", ลด {off} เปอร์เซ็นต์",
+    "addNamed": "ใส่ {name} ลงตะกร้า",
+    "soldOutNamed": "{name} สินค้าหมด",
+    "quickViewNamed": "ดูด่วน {name}"
+  },
+  "buy": {
+    "addToCart": "ใส่ตะกร้า",
+    "outOfStock": "สินค้าหมด",
+    "quantityFor": "จำนวน {name}",
+    "inCart": "มีในตะกร้า {count} ชิ้น",
+    "openCart": "เปิดตะกร้า"
+  },
+  "quickView": {
+    "label": "ดูด่วน",
+    "labelNamed": "ดูด่วน {name}",
+    "noDescription": "ยังไม่มีรายละเอียด",
+    "fullDetails": "ดูรายละเอียดทั้งหมด"
+  },
+  "stock": {
+    "out": "สินค้าหมด",
+    "low": "เหลือ {count} ชิ้น",
+    "in": "มีสินค้า"
+  },
+  "toast": {
+    "added": "ใส่ {name} ลงตะกร้าแล้ว",
+    "capped": "{name} มีในสต็อกเพียง {stock} ชิ้น และอยู่ในตะกร้าครบแล้ว",
+    "outOfStock": "{name} สินค้าหมด",
+    "cartFull": "ตะกร้าเต็มแล้ว ชำระเงินก่อนแล้วค่อยเพิ่มรายการใหม่"
+  },
+  "product": {
+    "unavailableMeta": "ไม่พบข้อมูลอะไหล่",
+    "metaDescription": "{brand} {name} ที่ FIXXY MOTORSERVICE",
+    "errorTitle": "ไม่สามารถแสดงอะไหล่ชิ้นนี้ได้ในขณะนี้",
+    "backToShop": "กลับไปที่ร้านอะไหล่",
+    "breadcrumb": "เส้นทางนำทาง",
+    "shop": "ร้านอะไหล่",
+    "onSale": "ลดราคา",
+    "noDescription": "ยังไม่มีรายละเอียด",
+    "specs": {
+      "brand": "แบรนด์",
+      "category": "หมวดหมู่",
+      "partNumber": "รหัสอะไหล่",
+      "inStock": "มีสินค้า",
+      "units": "{count} ชิ้น",
+      "none": "ไม่มี",
+      "shipping": "ค่าจัดส่ง",
+      "shippingValue": "{fee} ส่งฟรีเมื่อซื้อครบ {threshold}",
+      "listed": "วันที่ลงขาย"
+    }
+  }
+}

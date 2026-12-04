@@ -1,24 +1,26 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { SERVICES, type Product } from "@fixxy/shared";
 import { Dialog } from "@/components/ui/Dialog";
 import { SearchIcon } from "@/components/ui/icons";
 import { Spinner } from "@/components/ui/Button";
+import { useRouter } from "@/i18n/navigation";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { cn } from "@/lib/cn";
 import { baht } from "@/lib/format";
-import { SERVICE_UI } from "@/lib/services-ui";
-import { THEME_LABEL, otherTheme } from "@/lib/theme";
+import { useServiceCopy } from "@/lib/service-copy";
+import { otherTheme } from "@/lib/theme";
 import { useTheme } from "@/lib/theme-context";
 import { useToast } from "@/lib/toast-context";
 import { useUI } from "@/lib/ui-context";
 
 interface Command {
   id: string;
-  group: "Go to" | "Actions" | "Book a service" | "Parts";
+  /** Key under common.palette.groups; the heading is translated when shown. */
+  group: "go" | "actions" | "book" | "parts";
   label: string;
   hint?: string;
   keywords?: string;
@@ -37,7 +39,7 @@ export function scoreCommand(command: Pick<Command, "label" | "keywords">, query
   return 0;
 }
 
-const GROUP_ORDER: Command["group"][] = ["Go to", "Actions", "Book a service", "Parts"];
+const GROUP_ORDER: Command["group"][] = ["go", "actions", "book", "parts"];
 
 export function CommandPalette() {
   const { paletteOpen, setPaletteOpen, setCartOpen, startBooking } = useUI();
@@ -46,6 +48,9 @@ export function CommandPalette() {
   const { theme, toggleTheme } = useTheme();
   const router = useRouter();
   const listId = useId();
+  const t = useTranslations("common.palette");
+  const tCommon = useTranslations("common");
+  const copy = useServiceCopy();
 
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
@@ -100,53 +105,61 @@ export function CommandPalette() {
 
   const commands = useMemo<Command[]>(() => {
     const go = (href: string) => () => router.push(href);
+    const page = (id: "home" | "shop" | "about" | "checkout" | "account" | "admin" | "signIn" | "signUp", href: string): Command => ({
+      id,
+      group: "go",
+      label: t(`commands.${id}`),
+      keywords: t(`keywords.${id}`),
+      run: go(href),
+    });
     const list: Command[] = [
-      { id: "home", group: "Go to", label: "Home", keywords: "start main", run: go("/") },
-      { id: "shop", group: "Go to", label: "Shop", keywords: "parts products catalog buy", run: go("/shop") },
-      { id: "about", group: "Go to", label: "About", keywords: "team facility us", run: go("/about") },
-      { id: "checkout", group: "Go to", label: "Checkout", keywords: "pay order basket", run: go("/checkout") },
-      { id: "account", group: "Go to", label: "Account", keywords: "orders appointments profile history", run: go("/account") },
+      page("home", "/"),
+      page("shop", "/shop"),
+      page("about", "/about"),
+      page("checkout", "/checkout"),
+      page("account", "/account"),
     ];
-    if (isAdmin) list.push({ id: "admin", group: "Go to", label: "Admin console", keywords: "dashboard manage stats", run: go("/admin") });
+    if (isAdmin) list.push(page("admin", "/admin"));
     if (status === "signed-in") {
       list.push({
         id: "signout",
-        group: "Actions",
-        label: "Sign out",
-        keywords: "log out logout",
+        group: "actions",
+        label: t("commands.signOut"),
+        keywords: t("keywords.signOut"),
         run: () => {
-          void signOut().then(() => toast("Signed out.", "info"));
+          void signOut().then(() => toast(tCommon("header.signedOut"), "info"));
         },
       });
     } else {
-      list.push({ id: "signin", group: "Go to", label: "Sign in", keywords: "log in login", run: go("/login") });
-      list.push({ id: "signup", group: "Go to", label: "Create account", keywords: "register sign up", run: go("/register") });
+      list.push(page("signIn", "/login"));
+      list.push(page("signUp", "/register"));
     }
     list.push(
-      { id: "book", group: "Actions", label: "Start a booking", keywords: "appointment schedule service reserve", run: () => startBooking() },
-      { id: "cart", group: "Actions", label: "Open cart", keywords: "basket", run: () => setCartOpen(true) },
+      { id: "book", group: "actions", label: t("commands.book"), keywords: t("keywords.book"), run: () => startBooking() },
+      { id: "cart", group: "actions", label: t("commands.cart"), keywords: t("keywords.cart"), run: () => setCartOpen(true) },
       {
         id: "theme",
-        group: "Actions",
-        label: `Switch to ${THEME_LABEL[otherTheme(theme)]}`,
-        keywords: "theme appearance dark light day night mode",
+        group: "actions",
+        label: tCommon("theme.switchTo", { theme: tCommon(`theme.${otherTheme(theme)}`) }),
+        keywords: t("keywords.theme"),
         run: toggleTheme,
       },
     );
     for (const s of SERVICES) {
+      const short = tCommon(`serviceShort.${s.slug}`);
       list.push({
         id: `service-${s.slug}`,
-        group: "Book a service",
-        label: s.title,
-        hint: SERVICE_UI[s.slug].short,
-        keywords: `${s.slug} ${SERVICE_UI[s.slug].short} book appointment`,
+        group: "book",
+        label: copy(s.slug).title,
+        hint: short,
+        keywords: `${s.slug} ${short} ${t("keywords.service")}`,
         run: () => startBooking(s.slug),
       });
     }
     for (const p of products) {
       list.push({
         id: `product-${p.id}`,
-        group: "Parts",
+        group: "parts",
         label: p.name,
         hint: `${p.brand}  ${baht(p.price)}`,
         keywords: p.brand,
@@ -154,11 +167,11 @@ export function CommandPalette() {
       });
     }
     return list;
-  }, [isAdmin, status, products, router, signOut, toast, startBooking, setCartOpen, theme, toggleTheme]);
+  }, [isAdmin, status, products, router, signOut, toast, startBooking, setCartOpen, theme, toggleTheme, t, tCommon, copy]);
 
   const results = useMemo(() => {
     const scored = commands
-      .map((c, i) => ({ c, i, s: c.group === "Parts" ? 2 : scoreCommand(c, query) }))
+      .map((c, i) => ({ c, i, s: c.group === "parts" ? 2 : scoreCommand(c, query) }))
       .filter((x) => x.s > 0);
     scored.sort((a, b) => GROUP_ORDER.indexOf(a.c.group) - GROUP_ORDER.indexOf(b.c.group) || b.s - a.s || a.i - b.i);
     return scored.map((x) => x.c);
@@ -166,7 +179,7 @@ export function CommandPalette() {
 
   // With an empty query, keep the list short: pages and actions only.
   const visible = useMemo(
-    () => (query.trim() ? results : results.filter((c) => c.group !== "Book a service")),
+    () => (query.trim() ? results : results.filter((c) => c.group !== "book")),
     [results, query],
   );
 
@@ -203,7 +216,7 @@ export function CommandPalette() {
   let lastGroup: string | null = null;
 
   return (
-    <Dialog open={paletteOpen} onClose={() => setPaletteOpen(false)} label="Command palette" side="top">
+    <Dialog open={paletteOpen} onClose={() => setPaletteOpen(false)} label={t("label")} side="top">
       <div className="flex max-h-[70dvh] flex-col">
         <div className="flex items-center gap-3 border-b border-ink-600 px-4">
           <SearchIcon className="shrink-0 text-steel-400" />
@@ -214,8 +227,8 @@ export function CommandPalette() {
             aria-controls={listId}
             aria-activedescendant={visible[active] ? `${listId}-${visible[active].id}` : undefined}
             aria-autocomplete="list"
-            aria-label="Search pages, parts and services"
-            placeholder="Search pages, parts and services"
+            aria-label={t("search")}
+            placeholder={t("search")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={onKeyDown}
@@ -227,13 +240,13 @@ export function CommandPalette() {
           <kbd className="hidden border border-ink-600 px-1.5 py-0.5 font-mono text-xs text-steel-400 sm:block">Esc</kbd>
         </div>
 
-        <ul ref={listRef} id={listId} role="listbox" aria-label="Results" className="overflow-y-auto py-2">
+        <ul ref={listRef} id={listId} role="listbox" aria-label={t("results")} className="overflow-y-auto py-2">
           {visible.map((c, i) => {
             const heading = c.group !== lastGroup ? c.group : null;
             lastGroup = c.group;
             return (
               <li key={c.id} role="presentation">
-                {heading && <p className="px-4 pb-1 pt-3 text-xs font-medium text-steel-400">{heading}</p>}
+                {heading && <p className="px-4 pb-1 pt-3 text-xs font-medium text-steel-400">{t(`groups.${heading}`)}</p>}
                 <div
                   id={`${listId}-${c.id}`}
                   role="option"
@@ -253,7 +266,7 @@ export function CommandPalette() {
           })}
           {visible.length === 0 && (
             <li role="presentation" className="px-4 py-8 text-center text-sm text-steel-400">
-              {searching ? "Searching parts..." : `Nothing matches "${query.trim()}". Try a page name or a part.`}
+              {searching ? t("searching") : t("empty", { query: query.trim() })}
             </li>
           )}
         </ul>

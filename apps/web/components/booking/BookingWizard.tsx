@@ -1,19 +1,22 @@
 "use client";
 
-import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { SERVICES, isServiceSlug, type Appointment, type ServiceSlug } from "@fixxy/shared";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { TextAreaField, TextField } from "@/components/ui/Field";
 import { Notice } from "@/components/ui/Layout";
+import { Link } from "@/i18n/navigation";
 import { CalendarIcon, CarIcon, CheckIcon, ClockIcon, ServiceIcon, WrenchIcon } from "@/components/ui/icons";
-import { api, errorMessage, isApiError } from "@/lib/api";
+import { api, isApiError } from "@/lib/api";
+import { useErrorMessage } from "@/lib/error-message";
 import { useAuth } from "@/lib/auth-context";
 import { buildDateStrip, todayInShop } from "@/lib/booking";
 import { cn } from "@/lib/cn";
+import { useServiceCopy } from "@/lib/service-copy";
 import { SERVICE_UI } from "@/lib/services-ui";
 import { useToast } from "@/lib/toast-context";
-import { PHONE_ERROR, isValidPhone } from "@/lib/validation";
+import { isValidPhone } from "@/lib/validation";
 import { useUI } from "@/lib/ui-context";
 import { DateStrip } from "./DateStrip";
 import { JobTicket, ticketFromAppointment } from "./JobTicket";
@@ -22,12 +25,7 @@ import { useAvailability } from "./useAvailability";
 
 type Step = "service" | "time" | "vehicle" | "ticket";
 
-const STEPS: { id: Step; label: string }[] = [
-  { id: "service", label: "Service" },
-  { id: "time", label: "Time" },
-  { id: "vehicle", label: "Vehicle" },
-  { id: "ticket", label: "Ticket" },
-];
+const STEPS: Step[] = ["service", "time", "vehicle", "ticket"];
 
 /** Each step gets its own glyph; the step order is still shown by the row itself. */
 function StepIcon({ step }: { step: Step }) {
@@ -83,6 +81,10 @@ function readDraft(today: string): Draft | null {
  * wizard returns to the time step with fresh availability instead of failing.
  */
 export function BookingWizard({ today: todayProp }: { today?: string }) {
+  const t = useTranslations("booking");
+  const errorText = useErrorMessage();
+  const locale = useLocale();
+  const copy = useServiceCopy();
   const auth = useAuth();
   const { toast } = useToast();
   const { bookingRequest } = useUI();
@@ -104,7 +106,7 @@ export function BookingWizard({ today: todayProp }: { today?: string }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const prevStep = useRef<Step>("service");
 
-  const cells = useMemo(() => (today ? buildDateStrip(today) : []), [today]);
+  const cells = useMemo(() => (today ? buildDateStrip(today, undefined, locale) : []), [today, locale]);
   const service = useMemo(() => SERVICES.find((s) => s.slug === slug) ?? null, [slug]);
   const { state: availability, refresh } = useAvailability(step === "time" ? date : null);
 
@@ -168,9 +170,9 @@ export function BookingWizard({ today: todayProp }: { today?: string }) {
     const slot = availability.data.slots.find((s) => s.time === time);
     if (!slot || !slot.available) {
       setTime(null);
-      setNotice("That time just filled up. Pick another one.");
+      setNotice(t("time.slotFilled"));
     }
-  }, [availability, time]);
+  }, [availability, time, t]);
 
   // Move focus to the new step's heading, but only when the step really changed (not on mount).
   useEffect(() => {
@@ -178,7 +180,7 @@ export function BookingWizard({ today: todayProp }: { today?: string }) {
     prevStep.current = step;
   }, [step]);
 
-  const stepIndex = STEPS.findIndex((s) => s.id === step);
+  const stepIndex = STEPS.indexOf(step);
   const goTo = useCallback((next: Step) => {
     setNotice(null);
     setFormError(null);
@@ -207,12 +209,12 @@ export function BookingWizard({ today: todayProp }: { today?: string }) {
     if (!slug || !date || !time) return;
     setFormError(null);
     if (!isValidPhone(form.phone)) {
-      setPhoneError(PHONE_ERROR);
+      setPhoneError(t("vehicle.phoneError"));
       return;
     }
     setPhoneError(null);
     if (auth.status !== "signed-in") {
-      setFormError("Sign in to send your booking. Your choices are saved while you do.");
+      setFormError(t("vehicle.signInRequired"));
       return;
     }
     setSubmitting(true);
@@ -233,7 +235,7 @@ export function BookingWizard({ today: todayProp }: { today?: string }) {
       } catch {
         // ignore
       }
-      toast(`Booking requested. Your code is ${created.code}.`, "success");
+      toast(t("toast.requested", { code: created.code }), "success");
     } catch (error) {
       if (isApiError(error) && error.status === 409) {
         // 409 is either "that slot just filled" or a per-customer limit. Look at the slot again to tell which.
@@ -242,11 +244,11 @@ export function BookingWizard({ today: todayProp }: { today?: string }) {
           setFormError(error.message);
         } else {
           setTime(null);
-          setNotice("Someone else just booked that time. Pick another slot below; the list is up to date.");
+          setNotice(t("time.slotTaken"));
           setStep("time");
         }
       } else {
-        setFormError(errorMessage(error));
+        setFormError(errorText(error));
       }
     } finally {
       setSubmitting(false);
@@ -265,9 +267,9 @@ export function BookingWizard({ today: todayProp }: { today?: string }) {
   const copyCode = async (code: string) => {
     try {
       await navigator.clipboard.writeText(code);
-      toast("Booking code copied.", "info");
+      toast(t("toast.copied"), "info");
     } catch {
-      toast("Couldn't copy. Select the code and copy it by hand.", "error");
+      toast(t("toast.copyFailed"), "error");
     }
   };
 
@@ -282,8 +284,9 @@ export function BookingWizard({ today: todayProp }: { today?: string }) {
 
   return (
     <div className="border border-ink-600 bg-ink-800">
-      <ol aria-label="Booking steps" className="grid grid-cols-4 border-b border-ink-600">
-        {STEPS.map((s, i) => {
+      <ol aria-label={t("steps.label")} className="grid grid-cols-4 border-b border-ink-600">
+        {STEPS.map((id, i) => {
+          const label = t(`steps.${id}`);
           const done = i < stepIndex;
           const current = i === stepIndex;
           const reachable = done && step !== "ticket";
@@ -297,22 +300,22 @@ export function BookingWizard({ today: todayProp }: { today?: string }) {
                   !current && !done && "border-ink-600 text-steel-500",
                 )}
               >
-                {done ? <CheckIcon size={14} weight="bold" /> : <StepIcon step={s.id} />}
+                {done ? <CheckIcon size={14} weight="bold" /> : <StepIcon step={id} />}
               </span>
-              <span className={cn("hidden text-sm sm:inline", current ? "font-semibold text-steel-100" : "text-steel-400")}>{s.label}</span>
+              <span className={cn("hidden text-sm sm:inline", current ? "font-semibold text-steel-100" : "text-steel-400")}>{label}</span>
             </>
           );
           return (
             <li
-              key={s.id}
+              key={id}
               aria-current={current ? "step" : undefined}
               className={cn("border-ink-600 [&:not(:last-child)]:border-r", current && "bg-ink-900")}
             >
               {reachable ? (
                 <button
                   type="button"
-                  onClick={() => goTo(s.id)}
-                  aria-label={`Back to ${s.label}`}
+                  onClick={() => goTo(id)}
+                  aria-label={t("steps.backTo", { step: label })}
                   className="flex h-12 w-full items-center justify-center gap-2.5 transition-colors hover:bg-ink-900"
                 >
                   {inner}
@@ -320,7 +323,7 @@ export function BookingWizard({ today: todayProp }: { today?: string }) {
               ) : (
                 <div className="flex h-12 items-center justify-center gap-2.5">
                   {inner}
-                  <span className="sr-only">{s.label}</span>
+                  <span className="sr-only">{label}</span>
                 </div>
               )}
             </li>
@@ -333,13 +336,14 @@ export function BookingWizard({ today: todayProp }: { today?: string }) {
           {step === "service" && (
             <section aria-labelledby="wiz-service">
               <h3 id="wiz-service" ref={headingRef} tabIndex={-1} className="font-display text-2xl font-bold outline-none">
-                Which service do you need?
+                {t("service.heading")}
               </h3>
               <fieldset className="mt-4">
-                <legend className="sr-only">Service</legend>
+                <legend className="sr-only">{t("service.legend")}</legend>
                 <div className="grid gap-2 sm:grid-cols-2">
                   {SERVICES.map((s) => {
                     const selected = slug === s.slug;
+                    const c = copy(s.slug);
                     return (
                       <label key={s.slug} className="block cursor-pointer">
                         <input
@@ -361,9 +365,9 @@ export function BookingWizard({ today: todayProp }: { today?: string }) {
                             <ServiceIcon slug={s.slug} size={24} className="text-orange-300" />
                           </span>
                           <span className="min-w-0">
-                            <span className="block font-display text-base font-semibold leading-snug">{s.title}</span>
+                            <span className="block font-display text-base font-semibold leading-snug">{c.title}</span>
                             <span className="mt-0.5 block font-mono text-xs text-steel-400">
-                              {s.duration}, {s.priceRange}
+                              {c.duration}, {c.priceRange}
                             </span>
                           </span>
                           {selected && <CheckIcon width={18} height={18} className="ml-auto shrink-0 text-orange-400" />}
@@ -375,7 +379,7 @@ export function BookingWizard({ today: todayProp }: { today?: string }) {
               </fieldset>
               <div className="mt-6 flex justify-end">
                 <Button disabled={!slug} onClick={() => goTo("time")}>
-                  Continue
+                  {t("service.continue")}
                 </Button>
               </div>
             </section>
@@ -384,9 +388,9 @@ export function BookingWizard({ today: todayProp }: { today?: string }) {
           {step === "time" && (
             <section aria-labelledby="wiz-time">
               <h3 id="wiz-time" ref={headingRef} tabIndex={-1} className="font-display text-2xl font-bold outline-none">
-                Pick a day and a time
+                {t("time.heading")}
               </h3>
-              <p className="mt-1 text-sm text-steel-400">Closed on Sundays. Each hour has a limited number of bays.</p>
+              <p className="mt-1 text-sm text-steel-400">{t("time.intro")}</p>
 
               {notice && (
                 <Notice tone="warn" role="alert" className="mt-4">
@@ -403,15 +407,15 @@ export function BookingWizard({ today: todayProp }: { today?: string }) {
               </div>
 
               <div className="mt-2">
-                <SlotGrid state={availability} value={time} onChange={(t) => (setTime(t), setNotice(null))} onRetry={refresh} />
+                <SlotGrid state={availability} value={time} onChange={(slot) => (setTime(slot), setNotice(null))} onRetry={refresh} />
               </div>
 
               <div className="mt-6 flex items-center justify-between gap-3">
                 <Button variant="ghost" onClick={() => goTo("service")}>
-                  Back
+                  {t("time.back")}
                 </Button>
                 <Button disabled={!date || !time} onClick={() => goTo("vehicle")}>
-                  Continue
+                  {t("time.continue")}
                 </Button>
               </div>
             </section>
@@ -420,22 +424,22 @@ export function BookingWizard({ today: todayProp }: { today?: string }) {
           {step === "vehicle" && (
             <section aria-labelledby="wiz-vehicle">
               <h3 id="wiz-vehicle" ref={headingRef} tabIndex={-1} className="font-display text-2xl font-bold outline-none">
-                Your vehicle and contact
+                {t("vehicle.heading")}
               </h3>
               <form onSubmit={submit} className="mt-4 grid gap-4 sm:grid-cols-2" noValidate={false}>
                 <TextField
-                  label="Vehicle"
+                  label={t("vehicle.vehicleLabel")}
                   required
                   minLength={2}
                   maxLength={80}
-                  placeholder="Mazda RX-7 1998"
+                  placeholder={t("vehicle.vehiclePlaceholder")}
                   value={form.vehicle}
                   onChange={(e) => setForm({ ...form, vehicle: e.target.value })}
                   className="sm:col-span-2"
                   autoComplete="off"
                 />
                 <TextField
-                  label="Your name"
+                  label={t("vehicle.nameLabel")}
                   required
                   minLength={2}
                   value={form.name}
@@ -443,7 +447,7 @@ export function BookingWizard({ today: todayProp }: { today?: string }) {
                   autoComplete="name"
                 />
                 <TextField
-                  label="Phone"
+                  label={t("vehicle.phoneLabel")}
                   required
                   type="tel"
                   inputMode="tel"
@@ -455,8 +459,8 @@ export function BookingWizard({ today: todayProp }: { today?: string }) {
                   autoComplete="tel"
                 />
                 <TextAreaField
-                  label="What's wrong?"
-                  hint="Noises, warning lights, when it happens. Optional."
+                  label={t("vehicle.messageLabel")}
+                  hint={t("vehicle.messageHint")}
                   maxLength={500}
                   value={form.message}
                   onChange={(e) => setForm({ ...form, message: e.target.value })}
@@ -464,43 +468,48 @@ export function BookingWizard({ today: todayProp }: { today?: string }) {
                 />
 
                 {auth.status !== "signed-in" && (
-                  <Notice tone="info" title="Sign in to send your booking" className="sm:col-span-2">
+                  <Notice tone="info" title={t("vehicle.signInTitle")} className="sm:col-span-2">
                     {auth.configured ? (
                       <p>
-                        Your choices are saved on this device.{" "}
-                        <Link href="/login?next=/%23book" className="font-medium text-orange-300 underline underline-offset-2">
-                          Sign in
-                        </Link>{" "}
-                        or{" "}
-                        <Link href="/register?next=/%23book" className="font-medium text-orange-300 underline underline-offset-2">
-                          create an account
-                        </Link>
-                        , then come back and send it.
+                        {t.rich("vehicle.signInBody", {
+                          login: (chunks) => (
+                            <Link href="/login?next=/%23book" className="font-medium text-orange-300 underline underline-offset-2">
+                              {chunks}
+                            </Link>
+                          ),
+                          register: (chunks) => (
+                            <Link href="/register?next=/%23book" className="font-medium text-orange-300 underline underline-offset-2">
+                              {chunks}
+                            </Link>
+                          ),
+                        })}
                       </p>
                     ) : (
-                      <p>Sign-in is not configured on this site yet, so bookings can't be sent. Public pages still work.</p>
+                      <p>{t("vehicle.notConfigured")}</p>
                     )}
                   </Notice>
                 )}
                 {formError && (
-                  <Notice tone="error" title="Booking not sent" className="sm:col-span-2">
+                  <Notice tone="error" title={t("vehicle.errorTitle")} className="sm:col-span-2">
                     <p>{formError}</p>
                     <p className="mt-1">
-                      Bookings you already have are in{" "}
-                      <Link href="/account?tab=appointments" className="text-orange-300 underline underline-offset-2">
-                        your account
-                      </Link>
-                      .
+                      {t.rich("vehicle.existing", {
+                        link: (chunks) => (
+                          <Link href="/account?tab=appointments" className="text-orange-300 underline underline-offset-2">
+                            {chunks}
+                          </Link>
+                        ),
+                      })}
                     </p>
                   </Notice>
                 )}
 
                 <div className="flex items-center justify-between gap-3 sm:col-span-2">
                   <Button variant="ghost" onClick={() => goTo("time")}>
-                    Back
+                    {t("vehicle.back")}
                   </Button>
                   <Button type="submit" loading={submitting} disabled={auth.status !== "signed-in"}>
-                    {submitting ? "Sending" : "Send booking request"}
+                    {submitting ? t("vehicle.sending") : t("vehicle.submit")}
                   </Button>
                 </div>
               </form>
@@ -510,25 +519,25 @@ export function BookingWizard({ today: todayProp }: { today?: string }) {
           {step === "ticket" && ticket && (
             <section aria-labelledby="wiz-ticket">
               <h3 id="wiz-ticket" ref={headingRef} tabIndex={-1} className="font-display text-2xl font-bold outline-none">
-                Request sent
+                {t("done.heading")}
               </h3>
               <p className="mt-2 max-w-lg text-steel-300">
-                Keep this ticket. A representative will call you to confirm, and you can follow the status in your account.
+                {t("done.body")}
               </p>
               <div className="mt-6 flex flex-wrap gap-3">
-                <ButtonLink href="/account?tab=appointments">View in your account</ButtonLink>
+                <ButtonLink href="/account?tab=appointments">{t("done.viewAccount")}</ButtonLink>
                 <Button variant="secondary" onClick={() => copyCode(ticket.code)}>
-                  Copy booking code
+                  {t("done.copyCode")}
                 </Button>
                 <Button variant="ghost" onClick={reset}>
-                  Book another service
+                  {t("done.bookAnother")}
                 </Button>
               </div>
             </section>
           )}
         </div>
 
-        <aside aria-label="Your job ticket" className="lg:pt-1">
+        <aside aria-label={t("aside.label")} className="lg:pt-1">
           <JobTicket
             data={
               ticket
@@ -538,7 +547,7 @@ export function BookingWizard({ today: todayProp }: { today?: string }) {
           />
           {!ticket && service && (
             <p className="mt-2 text-xs text-steel-400">
-              {SERVICE_UI[service.slug].code}: costs are estimates; we confirm the final price before any work begins.
+              {t("aside.estimateNote", { code: SERVICE_UI[service.slug].code })}
             </p>
           )}
         </aside>

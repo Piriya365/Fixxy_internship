@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import type { ServiceSlug } from "@fixxy/shared";
 
 /**
@@ -51,10 +52,11 @@ const LENSES = [
 ];
 
 export function CarPhoto({ lights, panel, highlight }: CarState) {
+  const t = useTranslations("home.sheet");
   return (
     <div
       role="img"
-      aria-label="Photo of a grey sports coupe with pop-up headlights, marked with service points"
+      aria-label={t("carAlt")}
       className="car-photo absolute inset-0"
       data-lights={lights}
       data-hood={panel === "hood" ? "open" : "closed"}

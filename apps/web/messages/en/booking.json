@@ -1,0 +1,92 @@
+{
+  "steps": {
+    "label": "Booking steps",
+    "service": "Service",
+    "time": "Time",
+    "vehicle": "Vehicle",
+    "ticket": "Ticket",
+    "backTo": "Back to {step}"
+  },
+  "service": {
+    "heading": "Which service do you need?",
+    "legend": "Service",
+    "continue": "Continue"
+  },
+  "time": {
+    "heading": "Pick a day and a time",
+    "intro": "Closed on Sundays. Each hour has a limited number of bays.",
+    "back": "Back",
+    "continue": "Continue",
+    "slotFilled": "That time just filled up. Pick another one.",
+    "slotTaken": "Someone else just booked that time. Pick another slot below; the list is up to date."
+  },
+  "vehicle": {
+    "heading": "Your vehicle and contact",
+    "vehicleLabel": "Vehicle",
+    "vehiclePlaceholder": "Mazda RX-7 1998",
+    "nameLabel": "Your name",
+    "phoneLabel": "Phone",
+    "phoneError": "Use 6 to 20 digits. You can include + - ( ) and spaces.",
+    "messageLabel": "What's wrong?",
+    "messageHint": "Noises, warning lights, when it happens. Optional.",
+    "signInTitle": "Sign in to send your booking",
+    "signInBody": "Your choices are saved on this device. <login>Sign in</login> or <register>create an account</register>, then come back and send it.",
+    "notConfigured": "Sign-in is not configured on this site yet, so bookings can't be sent. Public pages still work.",
+    "signInRequired": "Sign in to send your booking. Your choices are saved while you do.",
+    "errorTitle": "Booking not sent",
+    "existing": "Bookings you already have are in <link>your account</link>.",
+    "back": "Back",
+    "sending": "Sending",
+    "submit": "Send booking request"
+  },
+  "done": {
+    "heading": "Request sent",
+    "body": "Keep this ticket. A representative will call you to confirm, and you can follow the status in your account.",
+    "viewAccount": "View in your account",
+    "copyCode": "Copy booking code",
+    "bookAnother": "Book another service"
+  },
+  "toast": {
+    "requested": "Booking requested. Your code is {code}.",
+    "copied": "Booking code copied.",
+    "copyFailed": "Couldn't copy. Select the code and copy it by hand."
+  },
+  "aside": {
+    "label": "Your job ticket",
+    "estimateNote": "{code}: costs are estimates; we confirm the final price before any work begins."
+  },
+  "dates": {
+    "label": "Date",
+    "cell": "{weekday} {day} {month}{today, select, yes {, today} other {}}{closed, select, yes {, closed} other {}}",
+    "closed": "closed",
+    "today": "today"
+  },
+  "slots": {
+    "loading": "Loading times",
+    "errorTitle": "Couldn't load times",
+    "retry": "Try again",
+    "closedTitle": "Closed on this day",
+    "closedBody": "The workshop is closed on Sundays. Pick another day.",
+    "label": "Time",
+    "slot": "{time}, {bays}",
+    "bays": {
+      "full": "Full",
+      "passed": "Passed",
+      "free": "{count, plural, =1 {1 bay left} other {# bays free}}"
+    }
+  },
+  "ticket": {
+    "label": "Job ticket",
+    "title": "Job ticket",
+    "service": "Service",
+    "date": "Date",
+    "time": "Time",
+    "vehicle": "Vehicle",
+    "customer": "Customer",
+    "phone": "Phone",
+    "estimate": "Estimated cost",
+    "duration": "Time in the bay",
+    "code": "Booking code",
+    "codePending": "You get a code when you send the request."
+  }
+}

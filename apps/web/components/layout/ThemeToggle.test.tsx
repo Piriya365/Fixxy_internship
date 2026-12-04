@@ -1,17 +1,19 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { THEME_STORAGE_KEY } from "@/lib/theme";
 import { ThemeProvider } from "@/lib/theme-context";
+import { renderWithIntl } from "@/test/intl";
 import { ThemeToggle } from "./ThemeToggle";
 
 const attr = () => document.documentElement.getAttribute("data-theme");
 
-function mount() {
-  return render(
+function mount(locale: "en" | "th" = "en") {
+  return renderWithIntl(
     <ThemeProvider>
       <ThemeToggle />
     </ThemeProvider>,
+    { locale },
   );
 }
 
@@ -43,9 +45,16 @@ describe("ThemeToggle", () => {
     expect(screen.getByRole("button", { name: "Switch to Night shift" })).toBeInTheDocument();
   });
 
+  it("speaks Thai on /th", async () => {
+    const user = userEvent.setup();
+    mount("th");
+    await user.click(screen.getByRole("button", { name: "เปลี่ยนเป็นโหมดกลางวัน" }));
+    expect(screen.getByRole("button", { name: "เปลี่ยนเป็นโหมดกลางคืน" })).toHaveAttribute("title", "เปลี่ยนเป็นโหมดกลางคืน");
+  });
+
   it("two toggles stay in sync", async () => {
     const user = userEvent.setup();
-    render(
+    renderWithIntl(
       <ThemeProvider>
         <ThemeToggle />
         <ThemeToggle />

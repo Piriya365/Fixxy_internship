@@ -1,8 +1,10 @@
+import { useLocale, useTranslations } from "next-intl";
 import type { Appointment, AppointmentStatus, ServiceInfo } from "@fixxy/shared";
 import { Stamp } from "@/components/ui/Stamp";
 import { formatDay } from "@/lib/format";
 import { cn } from "@/lib/cn";
-import { APPOINTMENT_LABEL, APPOINTMENT_TONE } from "@/lib/status";
+import { useServiceCopy } from "@/lib/service-copy";
+import { APPOINTMENT_TONE } from "@/lib/status";
 
 export interface TicketData {
   code?: string;
@@ -42,27 +44,32 @@ function Row({ label, children, wide }: { label: string; children: React.ReactNo
  * booking is sent it carries the booking code and a status stamp.
  */
 export function JobTicket({ data, className }: { data: TicketData; className?: string }) {
+  const t = useTranslations("booking.ticket");
+  const tStatus = useTranslations("status");
+  const locale = useLocale();
+  const copy = useServiceCopy();
+  const service = data.service ? copy(data.service.slug) : null;
   const confirmed = Boolean(data.code);
   return (
-    <article aria-label="Job ticket" className={cn("on-film relative bg-film text-film-ink", className)}>
+    <article aria-label={t("label")} className={cn("on-film relative bg-film text-film-ink", className)}>
       <header className="flex items-center justify-between gap-3 border-b-2 border-film-ink px-4 py-3">
         <span className="font-display text-base font-bold leading-none">FIXXY MOTORSERVICE</span>
-        <span className="shrink-0 whitespace-nowrap font-mono text-xs">Job ticket</span>
+        <span className="shrink-0 whitespace-nowrap font-mono text-xs">{t("title")}</span>
       </header>
 
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3 px-4 py-4">
-        <Row label="Service" wide>
-          {data.service?.title}
+        <Row label={t("service")} wide>
+          {service?.title}
         </Row>
-        <Row label="Date">{data.date ? formatDay(data.date) : null}</Row>
-        <Row label="Time">{data.time}</Row>
-        <Row label="Vehicle" wide>
+        <Row label={t("date")}>{data.date ? formatDay(data.date, locale) : null}</Row>
+        <Row label={t("time")}>{data.time}</Row>
+        <Row label={t("vehicle")} wide>
           {data.vehicle}
         </Row>
-        <Row label="Customer">{data.customerName}</Row>
-        <Row label="Phone">{data.customerPhone}</Row>
-        <Row label="Estimated cost">{data.service?.priceRange}</Row>
-        <Row label="Time in the bay">{data.service?.duration}</Row>
+        <Row label={t("customer")}>{data.customerName}</Row>
+        <Row label={t("phone")}>{data.customerPhone}</Row>
+        <Row label={t("estimate")}>{service?.priceRange}</Row>
+        <Row label={t("duration")}>{service?.duration}</Row>
       </dl>
 
       <div className="relative border-t-2 border-dashed border-film-rule" aria-hidden>
@@ -72,18 +79,18 @@ export function JobTicket({ data, className }: { data: TicketData; className?: s
 
       <footer className="flex items-end justify-between gap-4 px-4 pb-4 pt-3">
         <div>
-          <p className="text-xs text-film-muted">Booking code</p>
+          <p className="text-xs text-film-muted">{t("code")}</p>
           {confirmed ? (
             <p className="font-mono text-2xl font-medium tracking-tight" data-testid="booking-code">
               {data.code}
             </p>
           ) : (
-            <p className="max-w-[11rem] text-xs text-film-muted">You get a code when you send the request.</p>
+            <p className="max-w-[11rem] text-xs text-film-muted">{t("codePending")}</p>
           )}
         </div>
         {confirmed && data.status && (
           <Stamp tone={APPOINTMENT_TONE[data.status]} size="lg" surface="film" className="bg-film">
-            {APPOINTMENT_LABEL[data.status]}
+            {tStatus(`appointment.${data.status}`)}
           </Stamp>
         )}
       </footer>

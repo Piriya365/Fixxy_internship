@@ -14,6 +14,7 @@ export type Tone = "amber" | "sky" | "green" | "red" | "steel";
 export const ORDER_FLOW: readonly OrderStatus[] = ORDER_STATUSES.filter((s) => s !== "cancelled");
 export const APPOINTMENT_FLOW: readonly AppointmentStatus[] = APPOINTMENT_STATUSES.filter((s) => s !== "cancelled");
 
+/** @deprecated Displayed text comes from messages/{en,th}/status.json: `useTranslations("status")` then `t("order.<key>")`. */
 export const ORDER_LABEL: Record<OrderStatus, string> = {
   pending: "Received",
   confirmed: "Confirmed",
@@ -23,6 +24,7 @@ export const ORDER_LABEL: Record<OrderStatus, string> = {
   cancelled: "Cancelled",
 };
 
+/** @deprecated Displayed text comes from messages/{en,th}/status.json: `useTranslations("status")` then `t("appointment.<key>")`. */
 export const APPOINTMENT_LABEL: Record<AppointmentStatus, string> = {
   pending: "Requested",
   confirmed: "Confirmed",
@@ -48,12 +50,14 @@ export const APPOINTMENT_TONE: Record<AppointmentStatus, Tone> = {
   cancelled: "red",
 };
 
+/** @deprecated Displayed text comes from messages/{en,th}/status.json: `useTranslations("status")` then `t("payment.<key>")`. */
 export const PAYMENT_LABEL: Record<PaymentMethod, string> = {
   cod: "Cash on delivery",
   promptpay: "PromptPay",
   bank_transfer: "Bank transfer",
 };
 
+/** @deprecated Displayed text comes from messages/{en,th}/status.json: `useTranslations("status")` then `t("category.<key>")`. */
 export const CATEGORY_LABEL: Record<ProductCategory, string> = {
   parts: "Parts",
   "oil-fluids": "Oil & fluids",
@@ -62,7 +66,7 @@ export const CATEGORY_LABEL: Record<ProductCategory, string> = {
   accessories: "Accessories",
 };
 
-/** Thai names shown beside the English label at checkout, as on the old site. */
+/** @deprecated Checkout now shows only the current language's name, from messages/th/status.json (`payment.<method>`). */
 export const PAYMENT_LABEL_TH: Record<PaymentMethod, string> = {
   cod: "เก็บเงินปลายทาง",
   promptpay: "พร้อมเพย์",

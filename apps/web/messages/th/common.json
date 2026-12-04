@@ -1,0 +1,138 @@
+{
+  "meta": {
+    "title": "FIXXY MOTORSERVICE | ซ่อมรถ อะไหล่ และจองคิวออนไลน์",
+    "description": "จองช่องซ่อมที่ FIXXY MOTORSERVICE ดูคิวว่างแบบเรียลไทม์ และสั่งอะไหล่รถยนต์ออนไลน์ ทั้งเบรก เครื่องยนต์ ยาง ระบบระบายความร้อน แบตเตอรี่ และช่วงล่าง"
+  },
+  "skipToContent": "ข้ามไปยังเนื้อหา",
+  "header": {
+    "nav": {
+      "home": "หน้าแรก",
+      "shop": "ร้านอะไหล่",
+      "about": "เกี่ยวกับเรา"
+    },
+    "mainNav": "เมนูหลัก",
+    "mobileNav": "เมนู",
+    "search": "ค้นหาหรือไปที่",
+    "searchLabel": "ค้นหาและไปยังหน้าต่างๆ",
+    "openCart": "เปิดตะกร้า",
+    "openCartCount": "เปิดตะกร้า มี {count} รายการ",
+    "admin": "Admin",
+    "account": "บัญชีของฉัน",
+    "signIn": "เข้าสู่ระบบ",
+    "signOut": "ออกจากระบบ",
+    "signedOut": "ออกจากระบบแล้ว",
+    "bookService": "จองคิวซ่อม",
+    "browseParts": "ดูอะไหล่",
+    "openMenu": "เปิดเมนู",
+    "menu": "เมนู",
+    "closeMenu": "ปิดเมนู"
+  },
+  "theme": {
+    "night": "โหมดกลางคืน",
+    "day": "โหมดกลางวัน",
+    "switchTo": "เปลี่ยนเป็น{theme}"
+  },
+  "serviceShort": {
+    "brake": "เบรก",
+    "engine": "เครื่องยนต์",
+    "tire": "ยาง",
+    "cooling": "ระบายความร้อน",
+    "battery": "แบตเตอรี่",
+    "steering": "ช่วงล่าง"
+  },
+  "ui": {
+    "close": "ปิด",
+    "loading": "กำลังโหลด",
+    "quantity": "จำนวน",
+    "decreaseQuantity": "ลดจำนวน",
+    "increaseQuantity": "เพิ่มจำนวน",
+    "dismissMessage": "ปิดข้อความ",
+    "logoHome": "FIXXY MOTORSERVICE หน้าแรก"
+  },
+  "footer": {
+    "tagline": "ทุกบริการผ่านการคัดกรองและให้คะแนน เพื่อให้รถของคุณได้งานที่ดีที่สุด",
+    "supportLine": "สายด่วนลูกค้า",
+    "hours": "เวลาทำการ",
+    "monSat": "วันจันทร์ถึงวันเสาร์",
+    "sunday": "วันอาทิตย์",
+    "closed": "หยุด",
+    "baysPerHour": "ช่องซ่อมต่อชั่วโมง",
+    "nav": "ลิงก์ส่วนท้าย",
+    "theShop": "ร้านของเรา",
+    "links": {
+      "about": "เกี่ยวกับเรา",
+      "team": "ทีมของเรา",
+      "shop": "ร้านอะไหล่",
+      "account": "บัญชีของฉัน"
+    },
+    "popular": "บริการยอดนิยม",
+    "rights": "© {year} FIXXY MOTORSERVICE สงวนลิขสิทธิ์"
+  },
+  "palette": {
+    "label": "แถบคำสั่ง",
+    "search": "ค้นหาหน้า อะไหล่ และบริการ",
+    "results": "ผลลัพธ์",
+    "groups": {
+      "go": "ไปที่",
+      "actions": "คำสั่ง",
+      "book": "จองคิวซ่อม",
+      "parts": "อะไหล่"
+    },
+    "commands": {
+      "home": "หน้าแรก",
+      "shop": "ร้านอะไหล่",
+      "about": "เกี่ยวกับเรา",
+      "checkout": "ชำระเงิน",
+      "account": "บัญชีของฉัน",
+      "admin": "หน้า Admin",
+      "signOut": "ออกจากระบบ",
+      "signIn": "เข้าสู่ระบบ",
+      "signUp": "สมัครสมาชิก",
+      "book": "เริ่มจองคิวซ่อม",
+      "cart": "เปิดตะกร้า"
+    },
+    "keywords": {
+      "home": "หน้าหลัก เริ่มต้น start main",
+      "shop": "อะไหล่ สินค้า แคตตาล็อก ซื้อ parts products catalog buy",
+      "about": "ทีม อู่ เรา team facility us",
+      "checkout": "จ่ายเงิน คำสั่งซื้อ ตะกร้า pay order basket",
+      "account": "คำสั่งซื้อ นัดหมาย โปรไฟล์ ประวัติ orders appointments profile history",
+      "admin": "แดชบอร์ด จัดการ สถิติ dashboard manage stats",
+      "signOut": "ล็อกเอาต์ log out logout",
+      "signIn": "ล็อกอิน log in login",
+      "signUp": "ลงทะเบียน register sign up",
+      "book": "นัดหมาย จอง บริการ appointment schedule service reserve",
+      "cart": "ตะกร้า basket",
+      "theme": "ธีม หน้าตา มืด สว่าง กลางวัน กลางคืน theme appearance dark light day night mode",
+      "service": "จอง นัดหมาย book appointment"
+    },
+    "searching": "กำลังค้นหาอะไหล่...",
+    "empty": "ไม่พบผลลัพธ์สำหรับ \"{query}\" ลองค้นด้วยชื่อหน้าหรือชื่ออะไหล่"
+  },
+  "error": {
+    "title": "เกิดข้อผิดพลาดจากฝั่งเรา",
+    "body": "โหลดหน้านี้ไม่สำเร็จ ลองอีกครั้ง หากยังเป็นอยู่ โปรดโทรหาอู่",
+    "retry": "ลองอีกครั้ง"
+  },
+  "notFound": {
+    "code": "ข้อผิดพลาด 404",
+    "title": "ไม่พบหน้านี้",
+    "body": "ลิงก์อาจเก่าหรือพิมพ์ผิด ลองดูร้านอะไหล่ หรือจองคิวซ่อม",
+    "home": "กลับหน้าแรก",
+    "browse": "ดูอะไหล่"
+  },
+  "loading": {
+    "parts": "กำลังโหลดอะไหล่",
+    "part": "กำลังโหลดข้อมูลอะไหล่",
+    "shopTitle": "ร้านอะไหล่",
+    "shopDescription": "อะไหล่ น้ำมันและของเหลว ยาง และระบบไฟฟ้า สั่งครบ {amount} ส่งฟรี"
+  },
+  "errors": {
+    "generic": "เกิดข้อผิดพลาด ลองอีกครั้ง",
+    "offline": "เชื่อมต่อเซิร์ฟเวอร์ FIXXY ไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง",
+    "unauthorized": "เข้าสู่ระบบเพื่อดำเนินการต่อ",
+    "forbidden": "คุณไม่มีสิทธิ์เข้าถึงส่วนนี้",
+    "notFound": "ไม่พบข้อมูล",
+    "server": "เซิร์ฟเวอร์ขัดข้อง (รหัส {status})"
+  }
+}

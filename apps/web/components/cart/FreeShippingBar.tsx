@@ -1,10 +1,12 @@
 import { FREE_SHIPPING_THRESHOLD } from "@fixxy/shared";
+import { useTranslations } from "next-intl";
 import { baht } from "@/lib/format";
 import { freeShippingProgress, freeShippingRemaining } from "@/lib/cart";
 import { cn } from "@/lib/cn";
 
 /** A ruler that fills as the subtotal approaches the free-shipping threshold. */
 export function FreeShippingBar({ subtotal, className }: { subtotal: number; className?: string }) {
+  const t = useTranslations("cart.freeShipping");
   const remaining = freeShippingRemaining(subtotal);
   const progress = freeShippingProgress(subtotal);
   const reached = remaining === 0;
@@ -12,20 +14,21 @@ export function FreeShippingBar({ subtotal, className }: { subtotal: number; cla
     <div className={className}>
       <p className="text-sm text-steel-200">
         {reached ? (
-          <span className="text-stamp-green">Free shipping unlocked.</span>
+          <span className="text-stamp-green">{t("unlocked")}</span>
         ) : (
-          <>
-            Add <span className="font-mono font-medium text-orange-300">{baht(remaining)}</span> more for free shipping.
-          </>
+          t.rich("addMore", {
+            amount: baht(remaining),
+            accent: (chunks) => <span className="font-mono font-medium text-orange-300">{chunks}</span>,
+          })
         )}
       </p>
       <div
         role="progressbar"
-        aria-label="Progress to free shipping"
+        aria-label={t("progressLabel")}
         aria-valuemin={0}
         aria-valuemax={FREE_SHIPPING_THRESHOLD}
         aria-valuenow={Math.min(subtotal, FREE_SHIPPING_THRESHOLD)}
-        aria-valuetext={reached ? "Free shipping unlocked" : `${baht(subtotal)} of ${baht(FREE_SHIPPING_THRESHOLD)}`}
+        aria-valuetext={reached ? t("unlockedValue") : t("progressValue", { subtotal: baht(subtotal), threshold: baht(FREE_SHIPPING_THRESHOLD) })}
         className="mt-2"
       >
         <div className="h-2 bg-ink-700">

@@ -1,8 +1,9 @@
-import { render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { Appointment, Order, StatusEvent } from "@fixxy/shared";
 import { AppointmentTimeline, OrderTimeline, buildTimelineSteps } from "./StatusTimeline";
 import { ORDER_FLOW, ORDER_LABEL } from "@/lib/status";
+import { renderWithIntl as render } from "@/test/intl";
 
 const ev = <S extends string>(status: S, at: string, note: string | null = null): StatusEvent<S> => ({ status, at, note });
 
@@ -104,5 +105,19 @@ describe("<AppointmentTimeline>", () => {
     const items = screen.getAllByRole("listitem");
     expect(items.map((i) => i.getAttribute("data-state"))).toEqual(["done", "done", "current", "upcoming"]);
     expect(items[2]).toHaveTextContent("In the bay");
+  });
+});
+
+describe("in Thai", () => {
+  it("labels steps from the status messages and dates in the Buddhist year", () => {
+    render(
+      <OrderTimeline order={{ status: "shipped", timeline: [ev("pending", "2026-12-03T07:05:00Z"), ev("shipped", "2026-12-04T02:30:00Z")] }} />,
+      { locale: "th" },
+    );
+    const list = screen.getByRole("list", { name: "ไทม์ไลน์สถานะ" });
+    const items = within(list).getAllByRole("listitem");
+    expect(items[3]).toHaveTextContent("จัดส่งแล้ว");
+    expect(screen.getByText("(ขั้นตอนปัจจุบัน)")).toBeInTheDocument();
+    expect(screen.getByText(/3 ธ\.ค\. 2569/)).toBeInTheDocument();
   });
 });
