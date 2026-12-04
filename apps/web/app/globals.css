@@ -256,51 +256,25 @@
 }
 
 /*
- * Hero car (components/home/CarDrawing.tsx). State arrives as data attributes; this is all the motion.
- * SVG transforms: the default transform-box for SVG is the view box, so `transform-origin: 0 0` is the
- * local origin (wheel centres, pod hinges, which are translate()d groups) and the hood uses its hinge
- * in absolute user units. Lines keep their pixel width at any size.
- * Reduced motion (block below) makes every transition and animation instant, so state still changes.
+ * Hero car (components/home/CarPhoto.tsx). State arrives as data attributes; this is all the motion.
+ * The hood and door poses are whole photos laid over the base photo and faded in, so the base never
+ * disappears mid-fade. Reduced motion (block below) makes every transition and animation instant.
  */
-.car-svg * { vector-effect: non-scaling-stroke; }
-.car-svg .car-hood,
-.car-svg .car-pod,
-.car-svg .car-spin,
-.car-svg .car-wheel-turn,
-.car-svg .car-steer-wheel { transform-origin: 0 0; }
-.car-svg .car-hood { transform-origin: 527px 238px; transition: transform 760ms cubic-bezier(0.34, 1.56, 0.64, 1); }
-.car-svg .car-hood[data-open="true"] { transform: rotate(-30deg); }
+.car-photo .car-layer { opacity: 0; transition: opacity 420ms ease-out; }
+.car-photo .car-layer[data-pose="base"],
+.car-photo .car-layer[data-shown="true"] { opacity: 1; }
 
-.car-svg .car-bay { opacity: 0; transition: opacity 200ms ease-out; }
-.car-svg .car-bay[data-open="true"] { opacity: 1; transition-duration: 320ms; transition-delay: 160ms; }
+/* Headlights: beams and lens glow, drawn over whichever pose is showing. */
+.car-photo .car-light { opacity: 0; transition: opacity 160ms ease-out; }
+.car-photo .car-light[data-on="true"] { opacity: 1; transition: opacity 420ms ease-out 60ms; }
 
-.car-svg .car-rod { transform-box: fill-box; transform-origin: 50% 100%; transform: scaleY(0); opacity: 0; transition: transform 300ms ease-out, opacity 120ms; }
-.car-svg .car-rod[data-open="true"] { transform: none; opacity: 1; transition-delay: 380ms; }
-
-/* Pop-up headlights: folded flat into the nose, flip up around the rear hinge. */
-.car-svg .car-pod { transform: rotate(90deg); transition: transform 460ms cubic-bezier(0.3, 1.45, 0.5, 1) 120ms; }
-.car-svg .car-pod[data-open="true"] { transform: none; transition-delay: 0ms; }
-.car-svg .car-lens { transition: fill 300ms ease-out; }
-.car-svg[data-lights="true"] .car-lens { fill: #f6d16a; transition-delay: 380ms; }
-.car-svg .car-light { opacity: 0; transition: opacity 160ms ease-out; }
-.car-svg .car-light[data-on="true"] { opacity: 1; transition: opacity 520ms ease-out 380ms; }
-
-/* Service points. */
-.car-svg .car-part { transition: opacity 200ms; }
-.car-svg[data-highlight="engine"] .car-part:not([data-part="engine"]),
-.car-svg[data-highlight="battery"] .car-part:not([data-part="battery"]),
-.car-svg[data-highlight="cooling"] .car-part:not([data-part="cooling"]) { opacity: 0.45; }
-.car-svg .car-hl-shape { transition: fill 200ms, stroke 200ms; }
-.car-svg [data-hl="true"] .car-hl-shape,
-.car-svg [data-hl="true"].car-hl-shape { fill: rgb(210 101 39 / 0.38); stroke: var(--color-orange-600); stroke-width: 2.5px; }
-.car-svg .car-disc-glow { fill: rgb(239 130 68); opacity: 0; transition: opacity 240ms; }
-.car-svg[data-highlight="brake"] .car-disc-glow { opacity: 0.85; filter: drop-shadow(0 0 5px rgb(239 130 68)); }
-.car-svg .car-wheel-turn { transition: transform 420ms cubic-bezier(0.3, 1.3, 0.5, 1); }
-.car-svg[data-highlight="steering"] .car-wheel-turn { transform: scaleX(0.82); }
-.car-svg .car-steer-wheel { transition: transform 420ms cubic-bezier(0.3, 1.3, 0.5, 1); }
-.car-svg[data-highlight="steering"] .car-steer-wheel { transform: rotate(-35deg); }
-@keyframes car-spin { to { transform: rotate(720deg); } }
-.car-svg[data-highlight="tire"] .car-spin { animation: car-spin 900ms cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+/* Service points: an orange ring on the part, pulsing while it is previewed or selected. */
+.car-photo .car-ring { opacity: 0; transition: opacity 200ms ease-out; }
+.car-photo .car-ring[data-hl="true"] { opacity: 1; }
+.car-photo .car-ring-core { fill: rgb(210 101 39 / 0.22); stroke: var(--color-orange-500); stroke-width: 4px; }
+.car-photo .car-ring-pulse { fill: none; stroke: var(--color-orange-500); stroke-width: 3px; transform-box: fill-box; transform-origin: center; }
+@keyframes car-ring-pulse { from { transform: scale(0.8); opacity: 0.9; } to { transform: scale(1.7); opacity: 0; } }
+.car-photo .car-ring[data-hl="true"] .car-ring-pulse { animation: car-ring-pulse 1.3s ease-out infinite; }
 
 @media (prefers-reduced-motion: reduce) {
   *,

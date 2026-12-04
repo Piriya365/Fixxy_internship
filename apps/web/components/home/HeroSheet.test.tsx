@@ -35,39 +35,85 @@ const renderHero = () =>
 const car = () => screen.getByRole("img", { name: /sports coupe/i });
 const lightsButton = () => screen.getByRole("button", { name: "Lights" });
 const hoodButton = () => screen.getByRole("button", { name: "Hood" });
-const part = (name: string) => car().querySelector(`[data-part="${name}"]`) as SVGGElement;
+const doorButton = () => screen.getByRole("button", { name: "Door" });
+const part = (name: string) => car().querySelector(`[data-part="${name}"]`) as Element;
+const pose = (name: string) => car().querySelector(`img[data-pose="${name}"]`) as HTMLImageElement;
 
-describe("HeroSheet car drawing", () => {
+describe("HeroSheet car photo", () => {
   it("has real toggle buttons that start off", () => {
     renderHero();
     expect(lightsButton()).toHaveAttribute("aria-pressed", "false");
     expect(hoodButton()).toHaveAttribute("aria-pressed", "false");
+    expect(doorButton()).toHaveAttribute("aria-pressed", "false");
     expect(car()).toHaveAttribute("data-lights", "false");
     expect(car()).toHaveAttribute("data-hood", "closed");
+    expect(car()).toHaveAttribute("data-door", "closed");
   });
 
-  it("Lights flips both pop-up headlights up and back", async () => {
+  it("stacks one aligned photo per pose, sized for the screen", () => {
+    renderHero();
+    for (const name of ["base", "hood", "door"]) {
+      expect(pose(name)).toHaveAttribute("src", `/image/car/car-${name}-1500.webp`);
+      expect(pose(name).getAttribute("srcset")).toContain(`/image/car/car-${name}-900.webp 900w`);
+    }
+    expect(pose("hood")).toHaveAttribute("data-shown", "false");
+    expect(pose("door")).toHaveAttribute("data-shown", "false");
+  });
+
+  it("Lights switches the headlights on and off", async () => {
     const user = userEvent.setup();
     renderHero();
     await user.click(lightsButton());
     expect(lightsButton()).toHaveAttribute("aria-pressed", "true");
     expect(car()).toHaveAttribute("data-lights", "true");
-    expect(part("headlight-near")).toHaveAttribute("data-open", "true");
-    expect(part("headlight-far")).toHaveAttribute("data-open", "true");
+    expect(part("headlights")).toHaveAttribute("data-on", "true");
     await user.click(lightsButton());
     expect(lightsButton()).toHaveAttribute("aria-pressed", "false");
-    expect(part("headlight-near")).toHaveAttribute("data-open", "false");
+    expect(part("headlights")).toHaveAttribute("data-on", "false");
   });
 
-  it("Hood opens and closes the hood around its hinge", async () => {
+  it("Hood shows the hood-up photo and back", async () => {
     const user = userEvent.setup();
     renderHero();
     await user.click(hoodButton());
     expect(hoodButton()).toHaveAttribute("aria-pressed", "true");
-    expect(part("hood")).toHaveAttribute("data-open", "true");
+    expect(pose("hood")).toHaveAttribute("data-shown", "true");
     await user.click(hoodButton());
     expect(hoodButton()).toHaveAttribute("aria-pressed", "false");
-    expect(part("hood")).toHaveAttribute("data-open", "false");
+    expect(pose("hood")).toHaveAttribute("data-shown", "false");
+  });
+
+  it("Door shows the open-door photo and back", async () => {
+    const user = userEvent.setup();
+    renderHero();
+    await user.click(doorButton());
+    expect(doorButton()).toHaveAttribute("aria-pressed", "true");
+    expect(car()).toHaveAttribute("data-door", "open");
+    expect(pose("door")).toHaveAttribute("data-shown", "true");
+    await user.click(doorButton());
+    expect(car()).toHaveAttribute("data-door", "closed");
+  });
+
+  it("opens the hood and the door one at a time", async () => {
+    const user = userEvent.setup();
+    renderHero();
+    await user.click(hoodButton());
+    await user.click(doorButton());
+    expect(car()).toHaveAttribute("data-door", "open");
+    expect(car()).toHaveAttribute("data-hood", "closed");
+    expect(hoodButton()).toHaveAttribute("aria-pressed", "false");
+    await user.click(hoodButton());
+    expect(car()).toHaveAttribute("data-hood", "open");
+    expect(car()).toHaveAttribute("data-door", "closed");
+  });
+
+  it("lights stay on while the hood or the door changes", async () => {
+    const user = userEvent.setup();
+    renderHero();
+    await user.click(lightsButton());
+    await user.click(hoodButton());
+    await user.click(doorButton());
+    expect(car()).toHaveAttribute("data-lights", "true");
   });
 
   it("selecting Engine opens the hood and highlights the engine", async () => {
@@ -103,6 +149,27 @@ describe("HeroSheet car drawing", () => {
     expect(car()).toHaveAttribute("data-highlight", "none");
   });
 
+  it("an open door gives way while an under-hood point is previewed, and comes back", async () => {
+    const user = userEvent.setup();
+    renderHero();
+    await user.click(doorButton());
+    const engine = screen.getByRole("button", { name: /^Engine Diagnostics.*details/i });
+    await user.hover(engine);
+    expect(car()).toHaveAttribute("data-hood", "open");
+    expect(car()).toHaveAttribute("data-door", "closed");
+    await user.unhover(engine);
+    expect(car()).toHaveAttribute("data-door", "open");
+  });
+
+  it("Door closes a hood that a selection opened", async () => {
+    const user = userEvent.setup();
+    renderHero();
+    await user.click(screen.getByRole("button", { name: /^Engine Diagnostics.*details/i }));
+    await user.click(doorButton());
+    expect(car()).toHaveAttribute("data-hood", "closed");
+    expect(car()).toHaveAttribute("data-door", "open");
+  });
+
   it("keyboard focus previews too, so the legend list is a full route", () => {
     renderHero();
     const list = screen.getByRole("list", { name: "Service points" });
@@ -113,7 +180,7 @@ describe("HeroSheet car drawing", () => {
     expect(car()).toHaveAttribute("data-highlight", "none");
   });
 
-  it("Brakes lights the disc, Tires spins, Steering turns", async () => {
+  it("Brakes, Tires and Steering each ring their own part", async () => {
     const user = userEvent.setup();
     renderHero();
     for (const [label, slug] of [
@@ -124,6 +191,7 @@ describe("HeroSheet car drawing", () => {
       const button = screen.getByRole("button", { name: label });
       await user.hover(button);
       expect(car()).toHaveAttribute("data-highlight", slug);
+      expect(part(slug)).toHaveAttribute("data-hl", "true");
       await user.unhover(button);
     }
   });
@@ -153,7 +221,7 @@ describe("HeroSheet car drawing", () => {
   });
 });
 
-describe("HeroSheet drawing layout", () => {
+describe("HeroSheet layout", () => {
   it("keeps the numbered markers in the bands above and below the car, so they never cover a part", () => {
     const { container } = renderHero();
     const markers = Array.from(container.querySelectorAll<HTMLButtonElement>("button.marker-in"));
@@ -164,27 +232,11 @@ describe("HeroSheet drawing layout", () => {
     }
   });
 
-  it("starts with the hood flush and the engine bay hidden", () => {
+  it("has a ring for every service point, all off at rest", () => {
     renderHero();
-    expect(part("hood")).toHaveAttribute("data-open", "false");
-    expect(car().querySelector(".car-bay")).toHaveAttribute("data-open", "false");
-    expect(car().querySelector(".car-rod")).toHaveAttribute("data-open", "false");
-  });
-
-  it("shows the bay and the prop rod when the hood opens", async () => {
-    const user = userEvent.setup();
-    renderHero();
-    await user.click(hoodButton());
-    expect(car().querySelector(".car-bay")).toHaveAttribute("data-open", "true");
-    expect(car().querySelector(".car-rod")).toHaveAttribute("data-open", "true");
-  });
-
-  it("draws both wheels, each with its own brake disc", () => {
-    renderHero();
-    expect(part("wheel-front")).toBeTruthy();
-    expect(part("wheel-rear")).toBeTruthy();
-    expect(part("wheel-front-disc")).toBeTruthy();
-    expect(part("wheel-rear-disc")).toBeTruthy();
+    for (const slug of ["brake", "tire", "engine", "battery", "cooling", "steering"]) {
+      expect(part(slug)).toHaveAttribute("data-hl", "false");
+    }
   });
 });
 

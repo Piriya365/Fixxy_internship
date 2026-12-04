@@ -2,7 +2,7 @@
 
 /**
  * The one icon set: Phosphor (MIT), regular weight, which draws at 1.5px on a 24px icon and so matches
- * the 1.5px linework of the drawings. Call sites import from here, never from the package, so swapping
+ * the 1.5px linework of the UI. Call sites import from here, never from the package, so swapping
  * a glyph (or the set) is a one-file change. Named imports only, so unused icons are tree-shaken.
  */
 import {
@@ -12,6 +12,7 @@ import {
   CarBattery,
   Check,
   Clock,
+  DoorOpen,
   Engine,
   Eye,
   Fan,
@@ -75,6 +76,7 @@ export const PackageIcon = wrap(Package, "PackageIcon");
 export const SunIcon = wrap(Sun, "SunIcon");
 export const MoonIcon = wrap(Moon, "MoonIcon");
 export const LightsIcon = wrap(Lightbulb, "LightsIcon");
+export const DoorIcon = wrap(DoorOpen, "DoorIcon");
 
 export const EngineIcon = wrap(Engine, "EngineIcon");
 export const SteeringIcon = wrap(SteeringWheel, "SteeringIcon");

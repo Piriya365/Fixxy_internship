@@ -2,14 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { BAYS_PER_SLOT, SERVICES, type ServiceSlug } from "@fixxy/shared";
-import { CarIcon, LightsIcon, ServiceIcon } from "@/components/ui/icons";
+import { CarIcon, DoorIcon, LightsIcon, ServiceIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
 import { SERVICE_UI } from "@/lib/services-ui";
-import { CAR_ANCHORS, CarDrawing, VIEW_H, VIEW_W } from "./CarDrawing";
+import { CAR_ANCHORS, CarPhoto, VIEW_H, VIEW_W, type CarPanel } from "./CarPhoto";
 import { useServiceDialog } from "./ServiceDialog";
 
-// The drawing is 1004 x 470 units: a 50-unit label band above and below the car. Marker positions come from
-// the anchors on the drawing's parts (CarDrawing.tsx) and are expressed as percentages of the sheet.
+// The sheet is 1500 x 740 units: a 60-unit label band above and below the car photo. Marker positions come from
+// the anchors on the car's parts (CarPhoto.tsx) and are expressed as percentages of the sheet.
 interface Callout {
   slug: ServiceSlug;
   /** Where the leader line ends on the part. */
@@ -25,24 +25,24 @@ const anchor = (slug: ServiceSlug) => ({ ax: (CAR_ANCHORS[slug].x / VIEW_W) * 10
 
 const CALLOUTS: Callout[] = [
   { slug: "brake", ...anchor("brake"), band: "bottom", side: "left" },
-  { slug: "engine", ...anchor("engine"), band: "top", side: "right" },
-  { slug: "tire", ...anchor("tire"), band: "bottom", side: "right" },
+  { slug: "engine", ...anchor("engine"), band: "top", side: "left" },
+  { slug: "tire", ...anchor("tire"), band: "bottom", side: "left" },
   { slug: "cooling", ...anchor("cooling"), band: "bottom", side: "right" },
   { slug: "battery", ...anchor("battery"), band: "top", side: "right" },
-  { slug: "steering", ...anchor("steering"), band: "top", side: "left" },
+  { slug: "steering", ...anchor("steering"), band: "top", side: "right" },
 ];
 
 /** Selecting one of these lifts the hood so the part can be seen. */
 const UNDER_HOOD: readonly ServiceSlug[] = ["engine", "battery", "cooling"];
 
 /** Marker rows, as a percentage of the sheet height. */
-const MARKER_TOP = (32 / VIEW_H) * 100;
-const MARKER_BOTTOM = (438 / VIEW_H) * 100;
+const MARKER_TOP = (30 / VIEW_H) * 100;
+const MARKER_BOTTOM = (710 / VIEW_H) * 100;
 
 /**
- * The hero: a side drawing of a car on drafting film with numbered service points, like a repair
- * manual plate. Hover or focus the legend and the matching point lights up; every point opens the
- * service sheet.
+ * The hero: a photo of a car on drafting film with numbered service points, like a repair manual
+ * plate. Hover or focus the legend and the matching point lights up; every point opens the service
+ * sheet. Lights, Hood and Door are real toggles; the hood and the door are one at a time.
  */
 export function HeroSheet() {
   const { open } = useServiceDialog();
@@ -51,13 +51,17 @@ export function HeroSheet() {
   /** The last point clicked: it stays lit (and keeps the hood up) until another one is used. */
   const [pinned, setPinned] = useState<ServiceSlug | null>(null);
   const [lightsOn, setLightsOn] = useState(false);
-  const [hoodHeld, setHoodHeld] = useState(false);
+  /** The panel opened with the Hood / Door buttons (or by selecting an under-hood point). */
+  const [panelHeld, setPanelHeld] = useState<CarPanel>("closed");
   const [blink, setBlink] = useState(false);
   const touched = useRef(false);
 
   // Hover and focus preview a point; a click keeps it selected.
   const active = hovered ?? focused ?? pinned;
-  const hoodOpen = hoodHeld || (active !== null && UNDER_HOOD.includes(active));
+  // Previewing an under-hood point lifts the hood, even over an open door.
+  const panel: CarPanel = active !== null && UNDER_HOOD.includes(active) ? "hood" : panelHeld;
+  const hoodOpen = panel === "hood";
+  const doorOpen = panel === "door";
   const lights = lightsOn || blink;
 
   // Walkaround: the headlights blink once on first load, unless motion is reduced or the person got there first.
@@ -77,21 +81,35 @@ export function HeroSheet() {
     setLightsOn(!lights);
   };
 
+  /** Let go of an under-hood point, so it no longer forces the hood up. */
+  const releaseHood = () => {
+    setHovered(null);
+    setFocused(null);
+    setPinned((p) => (p && UNDER_HOOD.includes(p) ? null : p));
+  };
+
   const toggleHood = () => {
     if (hoodOpen) {
-      setHoodHeld(false);
-      setHovered(null);
-      setFocused(null);
-      setPinned((p) => (p && UNDER_HOOD.includes(p) ? null : p));
+      setPanelHeld("closed");
+      releaseHood();
     } else {
-      setHoodHeld(true);
+      setPanelHeld("hood");
+    }
+  };
+
+  const toggleDoor = () => {
+    if (doorOpen) {
+      setPanelHeld("closed");
+    } else {
+      releaseHood();
+      setPanelHeld("door");
     }
   };
 
   const select = useCallback(
     (slug: ServiceSlug) => {
       setPinned(slug);
-      if (UNDER_HOOD.includes(slug)) setHoodHeld(true);
+      if (UNDER_HOOD.includes(slug)) setPanelHeld("hood");
       open(slug);
     },
     [open],
@@ -105,8 +123,8 @@ export function HeroSheet() {
   return (
     <div>
       <figure className="on-film border-2 border-film-ink bg-film text-film-ink">
-        <div className="bg-grid relative aspect-[1004/470] overflow-hidden">
-          <CarDrawing lights={lights} hoodOpen={hoodOpen} highlight={active} />
+        <div className="bg-grid relative aspect-[1500/740] overflow-hidden">
+          <CarPhoto lights={lights} panel={panel} highlight={active} />
 
           {CALLOUTS.map((c, i) => {
             const delay = 350 + i * 110;
@@ -161,7 +179,7 @@ export function HeroSheet() {
 
         <figcaption className="grid grid-cols-2 border-t-2 border-film-ink text-xs sm:grid-cols-[1.25fr_1fr_1fr_auto]">
           <div className="border-r border-film-ink px-3 py-2">
-            <p className="text-film-muted">Drawing</p>
+            <p className="text-film-muted">Vehicle</p>
             <p className="font-mono font-medium">Service points, coupe</p>
           </div>
           <div className="px-3 py-2 sm:border-r sm:border-film-ink">
@@ -172,12 +190,15 @@ export function HeroSheet() {
             <p className="text-film-muted">Capacity</p>
             <p className="font-mono font-medium">{BAYS_PER_SLOT} bays every hour</p>
           </div>
-          <div className="col-span-2 flex items-center gap-2 border-t border-film-ink px-3 py-2 sm:col-span-1 sm:border-t-0">
+          <div className="col-span-2 flex flex-wrap items-center gap-2 border-t border-film-ink px-3 py-2 sm:col-span-1 sm:border-t-0">
             <ToggleButton pressed={lights} onClick={toggleLights} icon={<LightsIcon size={16} />}>
               Lights
             </ToggleButton>
             <ToggleButton pressed={hoodOpen} onClick={toggleHood} icon={<CarIcon size={16} />}>
               Hood
+            </ToggleButton>
+            <ToggleButton pressed={doorOpen} onClick={toggleDoor} icon={<DoorIcon size={16} />}>
+              Door
             </ToggleButton>
           </div>
         </figcaption>
@@ -217,7 +238,7 @@ export function HeroSheet() {
   );
 }
 
-/** A real toggle button in the drawing's title block. `aria-pressed` carries the state for assistive tech. */
+/** A real toggle button in the sheet's title block. `aria-pressed` carries the state for assistive tech. */
 function ToggleButton({ pressed, onClick, icon, children }: { pressed: boolean; onClick: () => void; icon: React.ReactNode; children: React.ReactNode }) {
   return (
     <button
