@@ -6,6 +6,11 @@ allowBuilds:
   esbuild: true
   "@swc/core": true
   sharp: true
+  workerd: true
+  # Not needed by any build; deny explicitly so pnpm 12 doesn't fail CI installs with ERR_PNPM_IGNORED_BUILDS.
+  "@firebase/util": false # writes Firebase App Hosting auto-init defaults
+  protobufjs: false # version check only
+  re2: false # optional native regex for firebase-tools/superstatic (emulators); falls back to RegExp
 
 minimumReleaseAgeExclude:
   - firebase-tools@15.38.0
