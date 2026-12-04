@@ -1,10 +1,12 @@
 "use client";
 
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
-import { SERVICES, type ServiceSlug } from "@fixxy/shared";
+import { useTranslations } from "next-intl";
+import type { ServiceSlug } from "@fixxy/shared";
 import { Button } from "@/components/ui/Button";
 import { CloseButton, Dialog } from "@/components/ui/Dialog";
 import { CheckIcon, ServiceIcon } from "@/components/ui/icons";
+import { useServiceCopy } from "@/lib/service-copy";
 import { SERVICE_UI } from "@/lib/services-ui";
 import { useUI } from "@/lib/ui-context";
 
@@ -24,12 +26,14 @@ export function ServiceDialogProvider({ children }: { children: ReactNode }) {
   const { startBooking } = useUI();
   const open = useCallback((s: ServiceSlug) => setSlug(s), []);
   const value = useMemo(() => ({ open }), [open]);
-  const service = slug ? SERVICES.find((s) => s.slug === slug) : undefined;
+  const t = useTranslations("home.dialog");
+  const copy = useServiceCopy();
+  const service = slug ? { slug, ...copy(slug) } : undefined;
 
   return (
     <ServiceDialogContext.Provider value={value}>
       {children}
-      <Dialog open={Boolean(service)} onClose={() => setSlug(null)} label={service ? `${service.title}, details` : "Service details"}>
+      <Dialog open={Boolean(service)} onClose={() => setSlug(null)} label={service ? t("label", { title: service.title }) : t("fallbackLabel")}>
         {service && (
           <div>
             <div className="flex items-start gap-4 border-b border-ink-600 p-5">
@@ -47,12 +51,12 @@ export function ServiceDialogProvider({ children }: { children: ReactNode }) {
               <p className="text-steel-200">{service.description}</p>
 
               <section className="border-l-2 border-stamp-amber bg-ink-900 px-4 py-3">
-                <h3 className="font-display text-base font-semibold text-stamp-amber">Common symptoms</h3>
+                <h3 className="font-display text-base font-semibold text-stamp-amber">{t("symptoms")}</h3>
                 <p className="mt-1 text-sm text-steel-200">{service.symptoms}</p>
               </section>
 
               <section>
-                <h3 className="font-display text-base font-semibold">What is included</h3>
+                <h3 className="font-display text-base font-semibold">{t("included")}</h3>
                 <ul className="mt-2 divide-y divide-ink-700 border-y border-ink-700">
                   {service.included.map((item) => (
                     <li key={item} className="flex items-start gap-3 py-2.5 text-sm text-steel-200">
@@ -65,11 +69,11 @@ export function ServiceDialogProvider({ children }: { children: ReactNode }) {
 
               <dl className="grid grid-cols-2 gap-4 border-t border-ink-600 pt-4">
                 <div>
-                  <dt className="text-sm text-steel-400">Estimated cost</dt>
+                  <dt className="text-sm text-steel-400">{t("estimatedCost")}</dt>
                   <dd className="mt-0.5 font-mono text-base font-medium text-steel-100">{service.priceRange}</dd>
                 </div>
                 <div>
-                  <dt className="text-sm text-steel-400">Time in the bay</dt>
+                  <dt className="text-sm text-steel-400">{t("timeInBay")}</dt>
                   <dd className="mt-0.5 font-mono text-base font-medium text-steel-100">{service.duration}</dd>
                 </div>
               </dl>
@@ -77,7 +81,7 @@ export function ServiceDialogProvider({ children }: { children: ReactNode }) {
 
             <div className="flex justify-end gap-3 border-t border-ink-600 p-5">
               <Button variant="secondary" onClick={() => setSlug(null)}>
-                Close
+                {t("close")}
               </Button>
               <Button
                 data-autofocus
@@ -86,7 +90,7 @@ export function ServiceDialogProvider({ children }: { children: ReactNode }) {
                   startBooking(service.slug);
                 }}
               >
-                Book this service
+                {t("book")}
               </Button>
             </div>
           </div>

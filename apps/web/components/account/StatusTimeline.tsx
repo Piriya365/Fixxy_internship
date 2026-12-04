@@ -1,7 +1,8 @@
+import { useLocale, useTranslations } from "next-intl";
 import type { Appointment, Order, StatusEvent } from "@fixxy/shared";
 import { cn } from "@/lib/cn";
 import { formatDateTime } from "@/lib/format";
-import { APPOINTMENT_FLOW, APPOINTMENT_LABEL, ORDER_FLOW, ORDER_LABEL } from "@/lib/status";
+import { APPOINTMENT_FLOW, ORDER_FLOW } from "@/lib/status";
 import { CheckIcon } from "@/components/ui/icons";
 
 export type StepState = "done" | "current" | "upcoming" | "cancelled";
@@ -51,20 +52,15 @@ export function buildTimelineSteps({ flow, labels, status, events }: BuildInput)
   });
 }
 
-const STATE_TEXT: Record<StepState, string> = {
-  done: "done",
-  current: "current step",
-  upcoming: "not yet",
-  cancelled: "cancelled",
-};
-
 /**
  * Status stepper: vertical on phones, a horizontal rail from `md` up. Colour is backed by an icon,
  * a text state for screen readers, and the current step carries aria-current.
  */
 export function StatusTimeline({ steps }: { steps: TimelineStep[] }) {
+  const t = useTranslations("account.timeline");
+  const locale = useLocale();
   return (
-    <ol aria-label="Status timeline" className="flex flex-col md:flex-row">
+    <ol aria-label={t("label")} className="flex flex-col md:flex-row">
       {steps.map((s, i) => {
         const last = i === steps.length - 1;
         const next = steps[i + 1];
@@ -114,9 +110,9 @@ export function StatusTimeline({ steps }: { steps: TimelineStep[] }) {
                 )}
               >
                 {s.label}
-                <span className="sr-only"> ({STATE_TEXT[s.state]})</span>
+                <span className="sr-only"> ({t(`state.${s.state}`)})</span>
               </p>
-              {s.at && <p className="font-mono text-xs text-steel-400">{formatDateTime(s.at)}</p>}
+              {s.at && <p className="font-mono text-xs text-steel-400">{formatDateTime(s.at, locale)}</p>}
               {s.note && <p className="mt-0.5 text-sm text-steel-300">{s.note}</p>}
             </div>
           </li>
@@ -127,19 +123,21 @@ export function StatusTimeline({ steps }: { steps: TimelineStep[] }) {
 }
 
 export function OrderTimeline({ order }: { order: Pick<Order, "status" | "timeline"> }) {
+  const t = useTranslations("status.order");
+  const labels = Object.fromEntries([...ORDER_FLOW, "cancelled" as const].map((s) => [s, t(s)]));
   return (
-    <StatusTimeline
-      steps={buildTimelineSteps({ flow: ORDER_FLOW, labels: ORDER_LABEL, status: order.status, events: order.timeline ?? [] })}
-    />
+    <StatusTimeline steps={buildTimelineSteps({ flow: ORDER_FLOW, labels, status: order.status, events: order.timeline ?? [] })} />
   );
 }
 
 export function AppointmentTimeline({ appointment }: { appointment: Pick<Appointment, "status" | "timeline"> }) {
+  const t = useTranslations("status.appointment");
+  const labels = Object.fromEntries([...APPOINTMENT_FLOW, "cancelled" as const].map((s) => [s, t(s)]));
   return (
     <StatusTimeline
       steps={buildTimelineSteps({
         flow: APPOINTMENT_FLOW,
-        labels: APPOINTMENT_LABEL,
+        labels,
         status: appointment.status,
         events: appointment.timeline ?? [],
       })}

@@ -1,9 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useTranslations } from "next-intl";
 import { BAYS_PER_SLOT, SERVICES, type ServiceSlug } from "@fixxy/shared";
 import { CarIcon, DoorIcon, LightsIcon, ServiceIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
+import { useServiceCopy } from "@/lib/service-copy";
 import { SERVICE_UI } from "@/lib/services-ui";
 import { CAR_ANCHORS, CarPhoto, VIEW_H, VIEW_W, type CarPanel } from "./CarPhoto";
 import { useServiceDialog } from "./ServiceDialog";
@@ -46,6 +48,9 @@ const MARKER_BOTTOM = (710 / VIEW_H) * 100;
  */
 export function HeroSheet() {
   const { open } = useServiceDialog();
+  const t = useTranslations("home.sheet");
+  const short = useTranslations("common.serviceShort");
+  const copy = useServiceCopy();
   const [hovered, setHovered] = useState<ServiceSlug | null>(null);
   const [focused, setFocused] = useState<ServiceSlug | null>(null);
   /** The last point clicked: it stays lit (and keeps the hood up) until another one is used. */
@@ -157,7 +162,7 @@ export function HeroSheet() {
                   )}
                   style={{ left: `calc(${c.ax}% ${c.side === "left" ? "-" : "+"} 1.25rem)`, top: `${my}%` }}
                 >
-                  {SERVICE_UI[c.slug].short}
+                  {short(c.slug)}
                 </button>
                 <button
                   type="button"
@@ -179,32 +184,32 @@ export function HeroSheet() {
 
         <figcaption className="grid grid-cols-2 border-t-2 border-film-ink text-xs sm:grid-cols-[1.25fr_1fr_1fr_auto]">
           <div className="border-r border-film-ink px-3 py-2">
-            <p className="text-film-muted">Vehicle</p>
-            <p className="font-mono font-medium">Service points, coupe</p>
+            <p className="text-film-muted">{t("vehicle")}</p>
+            <p className="font-mono font-medium">{t("vehicleValue")}</p>
           </div>
           <div className="px-3 py-2 sm:border-r sm:border-film-ink">
-            <p className="text-film-muted">Workshop hours</p>
-            <p className="font-mono font-medium">Mon-Sat 09:00-18:00</p>
+            <p className="text-film-muted">{t("hours")}</p>
+            <p className="font-mono font-medium">{t("hoursValue")}</p>
           </div>
           <div className="col-span-2 border-t border-film-ink px-3 py-2 sm:col-span-1 sm:border-r sm:border-t-0">
-            <p className="text-film-muted">Capacity</p>
-            <p className="font-mono font-medium">{BAYS_PER_SLOT} bays every hour</p>
+            <p className="text-film-muted">{t("capacity")}</p>
+            <p className="font-mono font-medium">{t("capacityValue", { count: BAYS_PER_SLOT })}</p>
           </div>
           <div className="col-span-2 flex flex-wrap items-center gap-2 border-t border-film-ink px-3 py-2 sm:col-span-1 sm:border-t-0">
             <ToggleButton pressed={lights} onClick={toggleLights} icon={<LightsIcon size={16} />}>
-              Lights
+              {t("lights")}
             </ToggleButton>
             <ToggleButton pressed={hoodOpen} onClick={toggleHood} icon={<CarIcon size={16} />}>
-              Hood
+              {t("hood")}
             </ToggleButton>
             <ToggleButton pressed={doorOpen} onClick={toggleDoor} icon={<DoorIcon size={16} />}>
-              Door
+              {t("door")}
             </ToggleButton>
           </div>
         </figcaption>
       </figure>
 
-      <ul className="mt-3 grid grid-cols-2 gap-px border border-ink-600 bg-ink-600 sm:grid-cols-3" aria-label="Service points">
+      <ul className="mt-3 grid grid-cols-2 gap-px border border-ink-600 bg-ink-600 sm:grid-cols-3" aria-label={t("points")}>
         {SERVICES.map((s) => (
           <li key={s.slug} className="bg-ink-950">
             <button
@@ -213,7 +218,7 @@ export function HeroSheet() {
               {...pointer(s.slug)}
               onFocus={() => setFocused(s.slug)}
               onBlur={() => setFocused(null)}
-              aria-label={`${s.title}, details`}
+              aria-label={t("details", { title: copy(s.slug).title })}
               className={cn(
                 "flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-sm transition-colors",
                 active === s.slug ? "bg-ink-800 text-orange-300" : "text-steel-200",
@@ -228,7 +233,7 @@ export function HeroSheet() {
               >
                 {SERVICE_UI[s.slug].callout}
               </span>
-              {SERVICE_UI[s.slug].short}
+              {short(s.slug)}
               <ServiceIcon slug={s.slug} size={16} className="ml-auto shrink-0 opacity-70" />
             </button>
           </li>

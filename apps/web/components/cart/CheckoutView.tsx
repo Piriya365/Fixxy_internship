@@ -1,33 +1,38 @@
 "use client";
 
-import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 import { PAYMENT_METHODS, type Order, type PaymentMethod } from "@fixxy/shared";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { TextAreaField, TextField } from "@/components/ui/Field";
 import { Container, EmptyState, Notice } from "@/components/ui/Layout";
 import { Stamp } from "@/components/ui/Stamp";
-import { api, errorMessage, isApiError } from "@/lib/api";
+import { CartIcon } from "@/components/ui/icons";
+import { Link } from "@/i18n/navigation";
+import { api, isApiError } from "@/lib/api";
+import { useErrorMessage } from "@/lib/error-message";
 import { useAuth } from "@/lib/auth-context";
 import { cartTotal, toOrderItems } from "@/lib/cart";
 import { useCart } from "@/lib/cart-context";
 import { cn } from "@/lib/cn";
-import { baht, plural } from "@/lib/format";
-import { ORDER_LABEL, ORDER_TONE, PAYMENT_LABEL, PAYMENT_LABEL_TH } from "@/lib/status";
+import { baht } from "@/lib/format";
+import { ORDER_TONE } from "@/lib/status";
 import { useToast } from "@/lib/toast-context";
-import { PHONE_ERROR, isValidPhone } from "@/lib/validation";
+import { isValidPhone } from "@/lib/validation";
 import { CartLines } from "./CartLines";
 import { useCartRefresh } from "./useCartRefresh";
 import { FreeShippingBar } from "./FreeShippingBar";
-import { CartIcon } from "@/components/ui/icons";
 
 function Receipt({ order }: { order: Order }) {
+  const t = useTranslations("cart.receipt");
+  const tSum = useTranslations("cart.summary");
+  const tStatus = useTranslations("status");
   return (
     <div className="mx-auto max-w-lg">
-      <article aria-label="Order receipt" className="on-film relative bg-film text-film-ink">
+      <article aria-label={t("label")} className="on-film relative bg-film text-film-ink">
         <header className="flex items-center justify-between border-b-2 border-film-ink px-4 py-3">
           <span className="font-display text-lg font-bold leading-none">FIXXY MOTORSERVICE</span>
-          <span className="font-mono text-xs">Order receipt</span>
+          <span className="font-mono text-xs">{t("heading")}</span>
         </header>
         <ul className="divide-y divide-film-rule px-4">
           {order.items.map((item) => (
@@ -41,15 +46,15 @@ function Receipt({ order }: { order: Order }) {
         </ul>
         <dl className="space-y-1 border-t border-film-ink px-4 py-3 text-sm">
           <div className="flex justify-between">
-            <dt className="text-film-muted">Subtotal</dt>
+            <dt className="text-film-muted">{tSum("subtotal")}</dt>
             <dd className="font-mono">{baht(order.subtotal)}</dd>
           </div>
           <div className="flex justify-between">
-            <dt className="text-film-muted">Shipping</dt>
-            <dd className="font-mono">{order.shippingFee === 0 ? "Free" : baht(order.shippingFee)}</dd>
+            <dt className="text-film-muted">{tSum("shipping")}</dt>
+            <dd className="font-mono">{order.shippingFee === 0 ? tSum("free") : baht(order.shippingFee)}</dd>
           </div>
           <div className="flex justify-between text-base font-semibold">
-            <dt>Total</dt>
+            <dt>{tSum("total")}</dt>
             <dd className="font-mono">{baht(order.total)}</dd>
           </div>
         </dl>
@@ -59,22 +64,22 @@ function Receipt({ order }: { order: Order }) {
         </div>
         <footer className="flex items-end justify-between gap-4 px-4 pb-4 pt-3">
           <div>
-            <p className="text-xs text-film-muted">Order code</p>
+            <p className="text-xs text-film-muted">{t("orderCode")}</p>
             <p className="font-mono text-2xl font-medium" data-testid="order-code">
               {order.code}
             </p>
-            <p className="text-xs text-film-muted">{PAYMENT_LABEL[order.paymentMethod]}</p>
+            <p className="text-xs text-film-muted">{tStatus(`payment.${order.paymentMethod}`)}</p>
           </div>
           <Stamp tone={ORDER_TONE[order.status]} surface="film" size="lg" className="bg-film">
-            {ORDER_LABEL[order.status]}
+            {tStatus(`order.${order.status}`)}
           </Stamp>
         </footer>
       </article>
-      <p className="mt-6 text-steel-300">Thank you for shopping at FIXXY. We will pack your items and update the status in your account.</p>
+      <p className="mt-6 text-steel-300">{t("thanks")}</p>
       <div className="mt-4 flex flex-wrap gap-3">
-        <ButtonLink href="/account?tab=orders">Track this order</ButtonLink>
+        <ButtonLink href="/account?tab=orders">{t("track")}</ButtonLink>
         <ButtonLink href="/shop" variant="secondary">
-          Keep shopping
+          {t("keepShopping")}
         </ButtonLink>
       </div>
     </div>
@@ -82,6 +87,11 @@ function Receipt({ order }: { order: Order }) {
 }
 
 export function CheckoutView() {
+  const t = useTranslations("cart.checkout");
+  const tSum = useTranslations("cart.summary");
+  const tCount = useTranslations("cart.drawer");
+  const tStatus = useTranslations("status");
+  const errorText = useErrorMessage();
   const cart = useCart();
   const auth = useAuth();
   const { toast } = useToast();
@@ -104,7 +114,7 @@ export function CheckoutView() {
     e.preventDefault();
     setError(null);
     if (!isValidPhone(phoneValue)) {
-      setPhoneError(PHONE_ERROR);
+      setPhoneError(t("phoneError"));
       return;
     }
     setPhoneError(null);
@@ -123,20 +133,18 @@ export function CheckoutView() {
       });
       cart.clear();
       setOrder(created);
-      toast(`Order placed. Your code is ${created.code}.`, "success");
+      toast(t("placed", { code: created.code }), "success");
     } catch (err) {
       if (isApiError(err) && err.status === 409) {
         // 409 means prices changed, stock is short, or an order limit was hit. Re-read the catalog to tell which.
         const report = await refresh();
         if (report.priceChanges.length > 0) {
-          setPriceNotice(
-            `Prices changed since you added these items. The new total is ${baht(cartTotal(report.lines))}. Check it, then place the order again.`,
-          );
+          setPriceNotice(t("pricesChangedBody", { total: baht(cartTotal(report.lines)) }));
         } else {
           setError(err.message);
         }
       } else {
-        setError(errorMessage(err));
+        setError(errorText(err));
       }
     } finally {
       setBusy(false);
@@ -166,10 +174,10 @@ export function CheckoutView() {
       <Container className="py-10">
         <EmptyState
           icon={<CartIcon size={26} />}
-          title="Your cart is empty"
-          action={<ButtonLink href="/shop">Browse parts</ButtonLink>}
+          title={t("emptyTitle")}
+          action={<ButtonLink href="/shop">{t("browse")}</ButtonLink>}
         >
-          You haven't added any parts yet.
+          {t("emptyBody")}
         </EmptyState>
       </Container>
     );
@@ -180,9 +188,9 @@ export function CheckoutView() {
       <section aria-labelledby="items-title" className="border border-ink-600 bg-ink-900">
         <div className="flex items-baseline justify-between border-b border-ink-600 px-4 py-3">
           <h2 id="items-title" className="font-display text-xl font-bold">
-            Items
+            {t("itemsTitle")}
           </h2>
-          <span className="font-mono text-sm text-steel-400">{plural(cart.count, "item")}</span>
+          <span className="font-mono text-sm text-steel-400">{tCount("count", { count: cart.count })}</span>
         </div>
         <div className="px-4">
           <CartLines />
@@ -192,20 +200,20 @@ export function CheckoutView() {
       <div className="space-y-6">
         <section aria-labelledby="summary-title" className="border border-ink-600 bg-ink-900 p-4">
           <h2 id="summary-title" className="font-display text-xl font-bold">
-            Order summary
+            {t("summaryTitle")}
           </h2>
           <FreeShippingBar subtotal={cart.subtotal} className="mt-4" />
           <dl className="mt-5 space-y-1.5 border-t border-ink-600 pt-4 text-sm">
             <div className="flex justify-between">
-              <dt className="text-steel-400">Subtotal</dt>
+              <dt className="text-steel-400">{tSum("subtotal")}</dt>
               <dd className="font-mono text-steel-100">{baht(cart.subtotal)}</dd>
             </div>
             <div className="flex justify-between">
-              <dt className="text-steel-400">Shipping</dt>
-              <dd className="font-mono text-steel-100">{cart.shippingFee === 0 ? "Free" : baht(cart.shippingFee)}</dd>
+              <dt className="text-steel-400">{tSum("shipping")}</dt>
+              <dd className="font-mono text-steel-100">{cart.shippingFee === 0 ? tSum("free") : baht(cart.shippingFee)}</dd>
             </div>
             <div className="flex justify-between border-t border-ink-600 pt-2 text-base">
-              <dt className="font-semibold text-steel-100">Total</dt>
+              <dt className="font-semibold text-steel-100">{tSum("total")}</dt>
               <dd className="font-mono text-xl font-medium text-orange-300">{baht(cart.total)}</dd>
             </div>
           </dl>
@@ -213,31 +221,31 @@ export function CheckoutView() {
 
         <section aria-labelledby="ship-title" className="border border-ink-600 bg-ink-900 p-4">
           <h2 id="ship-title" className="font-display text-xl font-bold">
-            Shipping details
+            {t("shippingTitle")}
           </h2>
           {auth.status !== "signed-in" ? (
             <div className="mt-4 space-y-3">
-              <Notice tone="info" title="Sign in to place your order">
+              <Notice tone="info" title={t("signInTitle")}>
                 {auth.configured ? (
-                  <p>Your cart stays saved on this device while you sign in.</p>
+                  <p>{t("signInSaved")}</p>
                 ) : (
-                  <p>Sign-in isn't configured on this site yet, so orders can't be placed. You can still build your cart.</p>
+                  <p>{t("notConfigured")}</p>
                 )}
               </Notice>
               {auth.configured && (
                 <div className="flex gap-3">
-                  <ButtonLink href="/login?next=/checkout">Sign in</ButtonLink>
+                  <ButtonLink href="/login?next=/checkout">{t("signIn")}</ButtonLink>
                   <ButtonLink href="/register?next=/checkout" variant="secondary">
-                    Create account
+                    {t("createAccount")}
                   </ButtonLink>
                 </div>
               )}
             </div>
           ) : (
             <form onSubmit={place} className="mt-4 space-y-4">
-              <TextField label="Recipient name" required autoComplete="name" value={nameValue} onChange={(e) => setName(e.target.value)} />
+              <TextField label={t("recipient")} required autoComplete="name" value={nameValue} onChange={(e) => setName(e.target.value)} />
               <TextField
-                label="Phone"
+                label={t("phone")}
                 required
                 type="tel"
                 inputMode="tel"
@@ -249,16 +257,16 @@ export function CheckoutView() {
                 onChange={(e) => (setPhone(e.target.value), setPhoneError(null))}
               />
               <TextAreaField
-                label="Shipping address"
+                label={t("address")}
                 required
                 minLength={10}
                 autoComplete="street-address"
-                placeholder="Street, district, province, postcode"
+                placeholder={t("addressPlaceholder")}
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
               />
               <fieldset>
-                <legend className="mb-1.5 text-sm font-medium text-steel-300">Payment</legend>
+                <legend className="mb-1.5 text-sm font-medium text-steel-300">{t("payment")}</legend>
                 <div className="space-y-2">
                   {PAYMENT_METHODS.map((m) => (
                     <label key={m} className="block cursor-pointer">
@@ -277,42 +285,43 @@ export function CheckoutView() {
                           payment === m ? "border-orange-500 bg-ink-800 text-steel-100" : "border-ink-600 text-steel-300 hover:border-steel-400",
                         )}
                       >
-                        <span>{PAYMENT_LABEL[m]}</span>
-                        <span className="text-steel-400">{PAYMENT_LABEL_TH[m]}</span>
+                        <span>{tStatus(`payment.${m}`)}</span>
                       </span>
                     </label>
                   ))}
                 </div>
               </fieldset>
               {priceNotice && (
-                <Notice tone="warn" role="alert" title="Prices changed">
+                <Notice tone="warn" role="alert" title={t("pricesChangedTitle")}>
                   <p>{priceNotice}</p>
                 </Notice>
               )}
               {error && (
-                <Notice tone="error" title="Order not placed">
+                <Notice tone="error" title={t("notPlacedTitle")}>
                   <p>{error}</p>
                   <p className="mt-1">
-                    If stock is short, change the quantities above. Your open orders are listed in{" "}
-                    <Link href="/account?tab=orders" className="text-orange-300 underline underline-offset-2">
-                      your account
-                    </Link>
-                    .
+                    {t.rich("notPlacedHelp", {
+                      link: (chunks) => (
+                        <Link href="/account?tab=orders" className="text-orange-300 underline underline-offset-2">
+                          {chunks}
+                        </Link>
+                      ),
+                    })}
                   </p>
                 </Notice>
               )}
               {soldOut && (
-                <Notice tone="warn" title="Some items are out of stock">
-                  <p>Remove them from the cart to place the order.</p>
+                <Notice tone="warn" title={t("soldOutTitle")}>
+                  <p>{t("soldOutBody")}</p>
                 </Notice>
               )}
               <Button type="submit" size="lg" block loading={busy} disabled={refreshing || soldOut}>
-                {busy ? "Placing order" : refreshing ? "Checking prices" : `Place order, ${baht(cart.total)}`}
+                {busy ? t("placing") : refreshing ? t("checking") : t("place", { total: baht(cart.total) })}
               </Button>
               <p className="text-center text-[0.8125rem] text-steel-400">
-                Prices are confirmed by the server when you place the order.{" "}
+                {t("serverConfirms")}{" "}
                 <Link href="/shop" className="text-orange-300 underline underline-offset-2">
-                  Keep shopping
+                  {t("keepShopping")}
                 </Link>
               </p>
             </form>

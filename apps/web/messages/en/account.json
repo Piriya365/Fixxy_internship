@@ -1,0 +1,81 @@
+{
+  "meta": {
+    "title": "Your account"
+  },
+  "header": {
+    "title": "Your account",
+    "signedInAs": "Signed in as {name}."
+  },
+  "tabs": {
+    "label": "Account sections",
+    "orders": "Orders",
+    "appointments": "Appointments",
+    "profile": "Profile"
+  },
+  "list": {
+    "loading": "Loading",
+    "errorTitle": "Couldn't load this list",
+    "retry": "Try again"
+  },
+  "orders": {
+    "emptyTitle": "No orders yet",
+    "emptyAction": "Browse parts",
+    "emptyBody": "When you order parts, you can follow each one here."
+  },
+  "appointments": {
+    "emptyTitle": "No appointments yet",
+    "emptyAction": "Book a service",
+    "emptyBody": "Book a bay and it will show up here with its status."
+  },
+  "order": {
+    "summary": "{date}, {count, plural, one {# item} other {# items}}",
+    "caption": "Items in order {code}",
+    "item": "Item",
+    "qty": "Qty",
+    "total": "Total",
+    "shipping": "Shipping",
+    "free": "Free",
+    "shipTo": "Ship to",
+    "payment": "Payment"
+  },
+  "appointment": {
+    "customer": "Customer",
+    "requested": "Requested",
+    "legacy": "This booking was made on our old site, so some details may be missing. Call the shop to confirm the time.",
+    "note": "Your note",
+    "confirmLabel": "Confirm cancellation",
+    "confirmText": "Cancel this booking? The bay is released for others.",
+    "confirmYes": "Yes, cancel it",
+    "keep": "Keep it",
+    "cancel": "Cancel appointment",
+    "cancelled": "Appointment {code} cancelled."
+  },
+  "display": {
+    "serviceUnknown": "Service to be confirmed",
+    "dateUnknown": "Date to be confirmed",
+    "vehicleMissing": "Vehicle not given",
+    "phoneMissing": "No phone number",
+    "customerFallback": "Customer"
+  },
+  "timeline": {
+    "label": "Status timeline",
+    "state": {
+      "done": "done",
+      "current": "current step",
+      "upcoming": "not yet",
+      "cancelled": "cancelled"
+    }
+  },
+  "profile": {
+    "loadError": "Couldn't load your profile",
+    "retry": "Try again",
+    "email": "Email",
+    "emailHint": "Your email is your sign-in and can't be changed here.",
+    "fullName": "Full name",
+    "phone": "Phone",
+    "phoneError": "Use 6 to 20 digits. You can include + - ( ) and spaces.",
+    "saved": "Profile saved.",
+    "saving": "Saving",
+    "save": "Save changes"
+  }
+}

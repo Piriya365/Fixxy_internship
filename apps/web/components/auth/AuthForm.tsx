@@ -1,18 +1,20 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { Link, useRouter } from "@/i18n/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/Field";
 import { Notice } from "@/components/ui/Layout";
-import { AuthFlowError, authErrorMessage, toAuthFlowError } from "@/lib/auth-errors";
+import { authErrorKey, toAuthFlowError } from "@/lib/auth-errors";
 import { useAuth } from "@/lib/auth-context";
 import { safeNext } from "@/lib/safe-next";
 import { useToast } from "@/lib/toast-context";
 import { AuthNotConfigured } from "./RequireAuth";
 
 export function AuthForm({ mode, next }: { mode: "login" | "register"; next?: string }) {
+  const t = useTranslations("auth.form");
+  const tError = useTranslations("auth.errors");
   const auth = useAuth();
   const router = useRouter();
   const { toast } = useToast();
@@ -33,7 +35,7 @@ export function AuthForm({ mode, next }: { mode: "login" | "register"; next?: st
     if (auth.status === "signed-in") router.replace(destination);
   }, [auth.status, destination, router]);
 
-  const messageOf = (err: unknown) => (err instanceof AuthFlowError ? err.message : authErrorMessage(err));
+  const messageOf = (err: unknown) => tError(authErrorKey(err));
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -44,10 +46,10 @@ export function AuthForm({ mode, next }: { mode: "login" | "register"; next?: st
     try {
       if (mode === "login") {
         await auth.signIn(email.trim(), password);
-        toast("Signed in.", "success");
+        toast(t("toastSignedIn"), "success");
       } else {
         await auth.signUp(email.trim(), password, fullName.trim());
-        toast("Welcome to FIXXY. Your account is ready.", "success");
+        toast(t("toastWelcome"), "success");
       }
     } catch (err) {
       setError(messageOf(err));
@@ -63,11 +65,11 @@ export function AuthForm({ mode, next }: { mode: "login" | "register"; next?: st
     setGoogleBusy(true);
     try {
       await auth.signInWithGoogle();
-      toast("Signed in with Google.", "success");
+      toast(t("toastGoogle"), "success");
     } catch (err) {
       const flow = toAuthFlowError(err);
-      if (flow.dismissed) setHint(flow.message);
-      else setError(flow.message);
+      if (flow.dismissed) setHint(tError(flow.key));
+      else setError(tError(flow.key));
     } finally {
       setGoogleBusy(false);
     }
@@ -79,7 +81,7 @@ export function AuthForm({ mode, next }: { mode: "login" | "register"; next?: st
     setResetSentTo(null);
     const address = email.trim();
     if (!address) {
-      setError("Enter your email above, then choose Forgot password.");
+      setError(t("enterEmailFirst"));
       return;
     }
     setResetBusy(true);
@@ -97,11 +99,9 @@ export function AuthForm({ mode, next }: { mode: "login" | "register"; next?: st
 
   return (
     <div className="mx-auto w-full max-w-md px-4 py-12 sm:py-20">
-      <h1 className="font-display text-title font-bold">{mode === "login" ? "Welcome back" : "Create your account"}</h1>
+      <h1 className="font-display text-title font-bold">{mode === "login" ? t("loginTitle") : t("registerTitle")}</h1>
       <p className="mt-2 text-steel-300">
-        {mode === "login"
-          ? "Sign in to book services, track orders and manage your appointments."
-          : "One account for booking services and ordering parts."}
+        {mode === "login" ? t("loginIntro") : t("registerIntro")}
       </p>
 
       <div className="mt-8">
@@ -110,17 +110,17 @@ export function AuthForm({ mode, next }: { mode: "login" | "register"; next?: st
         ) : (
           <div className="space-y-6">
           <Button variant="secondary" size="lg" block loading={googleBusy} disabled={busy} onClick={google}>
-            Continue with Google
+            {t("google")}
           </Button>
           <div className="flex items-center gap-3 text-sm text-steel-400" aria-hidden="true">
             <span className="h-px flex-1 bg-ink-700" />
-            or use your email
+            {t("divider")}
             <span className="h-px flex-1 bg-ink-700" />
           </div>
           <form onSubmit={submit} className="space-y-4">
             {mode === "register" && (
               <TextField
-                label="Full name"
+                label={t("fullName")}
                 required
                 minLength={2}
                 autoComplete="name"
@@ -129,7 +129,7 @@ export function AuthForm({ mode, next }: { mode: "login" | "register"; next?: st
               />
             )}
             <TextField
-              label="Email"
+              label={t("email")}
               type="email"
               required
               autoComplete="email"
@@ -137,12 +137,12 @@ export function AuthForm({ mode, next }: { mode: "login" | "register"; next?: st
               onChange={(e) => setEmail(e.target.value)}
             />
             <TextField
-              label="Password"
+              label={t("password")}
               type="password"
               required
               minLength={mode === "register" ? 6 : undefined}
               autoComplete={mode === "login" ? "current-password" : "new-password"}
-              hint={mode === "register" ? "At least 6 characters." : undefined}
+              hint={mode === "register" ? t("passwordHint") : undefined}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
@@ -154,14 +154,17 @@ export function AuthForm({ mode, next }: { mode: "login" | "register"; next?: st
                   disabled={resetBusy}
                   className="text-orange-300 underline underline-offset-2 hover:text-orange-400 disabled:text-steel-500"
                 >
-                  {resetBusy ? "Sending reset link" : "Forgot password?"}
+                  {resetBusy ? t("sendingReset") : t("forgot")}
                 </button>
               </p>
             )}
             {resetSentTo && (
-              <Notice tone="success" role="status" title="Reset link sent">
+              <Notice tone="success" role="status" title={t("resetSentTitle")}>
                 <p>
-                  If <span className="font-mono text-steel-100">{resetSentTo}</span> has an account, a link to choose a new password is on its way. Check spam too.
+                  {t.rich("resetSent", {
+                    email: resetSentTo,
+                    addr: (chunks) => <span className="font-mono text-steel-100">{chunks}</span>,
+                  })}
                 </p>
               </Notice>
             )}
@@ -176,7 +179,7 @@ export function AuthForm({ mode, next }: { mode: "login" | "register"; next?: st
               </Notice>
             )}
             <Button type="submit" size="lg" block loading={busy} disabled={googleBusy}>
-              {busy ? (mode === "login" ? "Signing in" : "Creating account") : mode === "login" ? "Sign in" : "Create account"}
+              {busy ? (mode === "login" ? t("signingIn") : t("creatingAccount")) : mode === "login" ? t("signIn") : t("createAccount")}
             </Button>
           </form>
           </div>
@@ -184,12 +187,12 @@ export function AuthForm({ mode, next }: { mode: "login" | "register"; next?: st
       </div>
 
       <p className="mt-8 text-sm text-steel-300">
-        {mode === "login" ? "New to FIXXY? " : "Already have an account? "}
+        {mode === "login" ? t("newHere") : t("haveAccount")}{" "}
         <Link
           href={`${mode === "login" ? "/register" : "/login"}${nextQuery}`}
           className="font-medium text-orange-300 underline underline-offset-2 hover:text-orange-400"
         >
-          {mode === "login" ? "Create an account" : "Sign in"}
+          {mode === "login" ? t("createAnAccount") : t("signIn")}
         </Link>
       </p>
     </div>

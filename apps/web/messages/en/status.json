@@ -1,0 +1,29 @@
+{
+  "order": {
+    "pending": "Received",
+    "confirmed": "Confirmed",
+    "processing": "Packing",
+    "shipped": "Shipped",
+    "completed": "Delivered",
+    "cancelled": "Cancelled"
+  },
+  "appointment": {
+    "pending": "Requested",
+    "confirmed": "Confirmed",
+    "in_progress": "In the bay",
+    "completed": "Done",
+    "cancelled": "Cancelled"
+  },
+  "payment": {
+    "cod": "Cash on delivery",
+    "promptpay": "PromptPay",
+    "bank_transfer": "Bank transfer"
+  },
+  "category": {
+    "parts": "Parts",
+    "oil-fluids": "Oil & fluids",
+    "tires-wheels": "Tires & wheels",
+    "electrical": "Electrical",
+    "accessories": "Accessories"
+  }
+}

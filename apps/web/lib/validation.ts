@@ -5,7 +5,10 @@ export function isValidPhone(value: string): boolean {
   return PHONE.test(value.trim());
 }
 
-export const PHONE_ERROR = "Use 6 to 20 digits. You can include + - ( ) and spaces.";
+/*
+ * The message for an invalid phone lives in each form's own namespace (e.g. `booking`, `cart`, `account`),
+ * so it is translated with the rest of that form. This module stays free of user-visible text.
+ */
 
 /**
  * The API accepts a plain /path (no `?` or `#`) or an http(s) URL for product images. Never base64,

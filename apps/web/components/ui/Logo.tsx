@@ -1,13 +1,15 @@
 import Image from "next/image";
-import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
 
 /** The wheel mark (Service-Grid-3) beside the wordmark. */
 export function Logo({ className, size = "md" }: { className?: string; size?: "md" | "lg" }) {
+  const t = useTranslations("common.ui");
   return (
     <Link
       href="/"
-      aria-label="FIXXY MOTORSERVICE, home"
+      aria-label={t("logoHome")}
       className={cn("group inline-flex items-center gap-2.5", className)}
     >
       <Image

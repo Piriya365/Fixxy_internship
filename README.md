@@ -29,6 +29,14 @@ Make an admin: in the Firebase console set `role: "admin"` on `users/{uid}`.
 Legacy products have no `stock`/`category` and read as out of stock until backfilled:
 `pnpm --filter @fixxy/api db:backfill --stock=10` (dry run), then add `--apply`.
 
+## Languages (English / Thai)
+
+Every page is served under `/en/...` or `/th/...` (next-intl, `apps/web/i18n/`). URLs without a locale redirect to English,
+or to Thai once a visitor picks ไทย in the header switch (`NEXT_LOCALE` cookie, see `next.config.ts`). Text lives in
+`apps/web/messages/{en,th}/<area>.json`, one file per area; both languages must have the same keys
+(`i18n/messages.test.ts`). Links and redirects use `@/i18n/navigation`, not `next/link`. Thai dates use the Buddhist
+year. Product data from the API is not translated.
+
 ## Checks
 
 ```bash

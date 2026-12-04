@@ -1,6 +1,7 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { renderWithIntl } from "@/test/intl";
 import { HeroSheet } from "./HeroSheet";
 import { ServiceDialogProvider } from "./ServiceDialog";
 
@@ -25,11 +26,12 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const renderHero = () =>
-  render(
+const renderHero = (locale: "en" | "th" = "en") =>
+  renderWithIntl(
     <ServiceDialogProvider>
       <HeroSheet />
     </ServiceDialogProvider>,
+    { locale },
   );
 
 const car = () => screen.getByRole("img", { name: /sports coupe/i });
@@ -263,5 +265,28 @@ describe("walkaround", () => {
     // Still on: the blink neither added a second pulse nor switched it off.
     expect(car()).toHaveAttribute("data-lights", "true");
     expect(lightsButton()).toHaveAttribute("aria-pressed", "true");
+  });
+});
+
+describe("HeroSheet in Thai", () => {
+  it("labels the toggles, the legend and the service sheet in Thai, and keeps the data attributes", async () => {
+    const user = userEvent.setup();
+    renderHero("th");
+    const hood = screen.getByRole("button", { name: "ฝากระโปรง" });
+    expect(screen.getByRole("button", { name: "ไฟหน้า" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: "ประตู" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: /รถสปอร์ตคูเป้/ })).toHaveAttribute("data-hood", "closed");
+    expect(screen.getByText("2 ช่องซ่อมทุกชั่วโมง")).toBeInTheDocument();
+
+    const list = screen.getByRole("list", { name: "จุดบริการ" });
+    expect(list).toHaveTextContent("เบรก");
+    await user.click(hood);
+    expect(hood).toHaveAttribute("aria-pressed", "true");
+
+    await user.click(screen.getByRole("button", { name: "ซ่อมและบำรุงรักษาระบบเบรก รายละเอียด" }));
+    const dialog = screen.getByRole("dialog", { name: "ซ่อมและบำรุงรักษาระบบเบรก รายละเอียด" });
+    expect(dialog).toHaveTextContent("อาการที่พบบ่อย");
+    expect(screen.getByRole("button", { name: "จองบริการนี้" })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "ปิด" })).toHaveLength(2);
   });
 });

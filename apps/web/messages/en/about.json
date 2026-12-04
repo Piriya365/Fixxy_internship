@@ -1,0 +1,29 @@
+{
+  "meta": {
+    "title": "About us",
+    "description": "FIXXY MOTORSERVICE makes auto repair more convenient: online booking, live bay availability and a parts shop."
+  },
+  "header": {
+    "title": "About",
+    "description": "One place to book your repair, see which bays are free and order the parts you need."
+  },
+  "intro": {
+    "title": "We make auto repair more convenient",
+    "body": "FIXXY gives car owners a straight path from \"something sounds wrong\" to a booked bay: pick the service, see the hours that are free, and get a ticket with your booking code. The parts shop is next door, online.",
+    "imageAlt": "A mechanic's gloved hands holding a brake rotor on a car"
+  },
+  "gauges": {
+    "experts": "Highly qualified experts",
+    "facility": "Clean, modern facility",
+    "value": "{label}: {value} percent"
+  },
+  "team": {
+    "title": "Team members",
+    "count": "{count, plural, one {# person} other {# people}}",
+    "roles": {
+      "webFront": "Front end (Web App)",
+      "mobileFront": "Front end (Mobile App)"
+    },
+    "opensFacebook": "(opens Facebook in a new tab)"
+  }
+}

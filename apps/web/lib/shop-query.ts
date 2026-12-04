@@ -1,13 +1,6 @@
 import { PRODUCT_CATEGORIES, PRODUCT_SORTS, type ProductCategory, type ProductSort } from "@fixxy/shared";
 import type { ProductQuery } from "./api";
 
-export const SORT_LABEL: Record<ProductSort, string> = {
-  newest: "Newest",
-  price_asc: "Price, low to high",
-  price_desc: "Price, high to low",
-  name: "Name, A to Z",
-};
-
 export interface ShopFilters {
   q: string;
   category: ProductCategory | null;

@@ -1,20 +1,18 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { PRODUCT_CATEGORIES, PRODUCT_SORTS, type ProductSort } from "@fixxy/shared";
 import { Spinner } from "@/components/ui/Button";
 import { SearchIcon } from "@/components/ui/icons";
+import { Link, getPathname, useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
 import {
   DEFAULT_FILTERS,
-  SORT_LABEL,
   hasActiveFilters,
   shopHref,
   type ShopFilters,
 } from "@/lib/shop-query";
-import { CATEGORY_LABEL } from "@/lib/status";
 
 const SELECT =
   "h-10 appearance-none border border-ink-600 bg-ink-900 pl-3 pr-8 text-sm text-steel-100 hover:border-steel-400 focus-visible:outline-offset-2";
@@ -27,6 +25,10 @@ const CHEVRON =
  * (`/shop?q=&category=&brand=&sort=&sale=true`), and the server re-renders the product list.
  */
 export function ShopControls({ filters, brands }: { filters: ShopFilters; brands: string[] }) {
+  const t = useTranslations("shop.controls");
+  const tSort = useTranslations("shop.sort");
+  const tStatus = useTranslations("status");
+  const locale = useLocale();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [search, setSearch] = useState(filters.q);
@@ -57,7 +59,7 @@ export function ShopControls({ filters, brands }: { filters: ShopFilters; brands
   const chip = (label: string, category: ShopFilters["category"]) => {
     const selected = filters.category === category;
     return (
-      <li key={label}>
+      <li key={category ?? "all"}>
         <Link
           href={shopHref({ ...filters, category })}
           replace
@@ -80,7 +82,7 @@ export function ShopControls({ filters, brands }: { filters: ShopFilters; brands
     <div aria-busy={pending} className="space-y-4">
       <form
         role="search"
-        action="/shop"
+        action={getPathname({ href: "/shop", locale })}
         onSubmit={(e) => {
           e.preventDefault();
           lastPushed.current = search.trim();
@@ -95,14 +97,14 @@ export function ShopControls({ filters, brands }: { filters: ShopFilters; brands
             name="q"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search parts, brands, part numbers"
-            aria-label="Search parts"
+            placeholder={t("searchPlaceholder")}
+            aria-label={t("searchLabel")}
             className="h-10 w-full border border-ink-600 border-b-2 bg-ink-900 pl-10 pr-3 text-steel-100 placeholder:text-steel-500 hover:border-ink-600 focus:border-b-orange-500 focus-visible:outline-none"
           />
         </div>
 
         <label className="sr-only" htmlFor="shop-brand">
-          Brand
+          {t("brand")}
         </label>
         <select
           id="shop-brand"
@@ -111,7 +113,7 @@ export function ShopControls({ filters, brands }: { filters: ShopFilters; brands
           className={SELECT}
           style={{ backgroundImage: CHEVRON, backgroundRepeat: "no-repeat", backgroundPosition: "right 0.6rem center", backgroundSize: "12px" }}
         >
-          <option value="">All brands</option>
+          <option value="">{t("allBrands")}</option>
           {brands.map((b) => (
             <option key={b} value={b}>
               {b}
@@ -121,7 +123,7 @@ export function ShopControls({ filters, brands }: { filters: ShopFilters; brands
         </select>
 
         <label className="sr-only" htmlFor="shop-sort">
-          Sort by
+          {t("sortBy")}
         </label>
         <select
           id="shop-sort"
@@ -132,7 +134,7 @@ export function ShopControls({ filters, brands }: { filters: ShopFilters; brands
         >
           {PRODUCT_SORTS.map((s) => (
             <option key={s} value={s}>
-              {SORT_LABEL[s]}
+              {tSort(s)}
             </option>
           ))}
         </select>
@@ -158,22 +160,22 @@ export function ShopControls({ filters, brands }: { filters: ShopFilters; brands
               )}
             />
           </span>
-          On sale
+          {t("onSale")}
         </button>
         <noscript>
-          <button type="submit">Search</button>
+          <button type="submit">{t("search")}</button>
         </noscript>
         {pending && <Spinner className="text-steel-400" />}
       </form>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <ul aria-label="Category" className="flex flex-wrap gap-2">
-          {chip("All", null)}
-          {PRODUCT_CATEGORIES.map((c) => chip(CATEGORY_LABEL[c], c))}
+        <ul aria-label={t("category")} className="flex flex-wrap gap-2">
+          {chip(t("all"), null)}
+          {PRODUCT_CATEGORIES.map((c) => chip(tStatus(`category.${c}`), c))}
         </ul>
         {hasActiveFilters(filters) && (
           <Link href={shopHref(DEFAULT_FILTERS)} replace scroll={false} className="text-sm text-orange-300 underline underline-offset-2 hover:text-orange-400">
-            Clear filters
+            {t("clearFilters")}
           </Link>
         )}
       </div>

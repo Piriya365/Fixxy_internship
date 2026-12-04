@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter } from "@/i18n/navigation";
 import type { ServiceSlug } from "@fixxy/shared";
 
 /** A request to start the booking wizard, optionally with a service preselected. */

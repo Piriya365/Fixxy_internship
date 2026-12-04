@@ -18,15 +18,21 @@ import type {
 import { API_URL } from "./config";
 
 /** Thrown for every failed API call. `message` is safe to show to a person. */
+/** Errors this client writes itself (no message from the server), so the UI can show them in the visitor's language. */
+export type ClientErrorCode = "offline" | "unauthorized" | "forbidden" | "notFound" | "server";
+
 export class ApiRequestError extends Error {
   readonly status: number;
   readonly details: string[];
+  /** Set when `details` is our own English fallback rather than the server's message. */
+  readonly code: ClientErrorCode | undefined;
 
-  constructor(status: number, details: string[]) {
+  constructor(status: number, details: string[], code?: ClientErrorCode) {
     super(details.join(". "));
     this.name = "ApiRequestError";
     this.status = status;
     this.details = details;
+    this.code = code;
   }
 }
 
@@ -34,25 +40,25 @@ export function isApiError(error: unknown): error is ApiRequestError {
   return error instanceof ApiRequestError;
 }
 
-/** Best message for any thrown value. */
+/** Best message for any thrown value, in English. UI code should use useErrorMessage() (lib/error-message.ts). */
 export function errorMessage(error: unknown, fallback = "Something went wrong. Try again."): string {
   if (error instanceof Error && error.message) return error.message;
   return fallback;
 }
 
-function detailsFromBody(body: unknown, status: number): string[] {
+function errorFromBody(body: unknown, status: number): ApiRequestError {
   if (body && typeof body === "object" && "message" in body) {
     const { message } = body as { message: unknown };
-    if (typeof message === "string" && message) return [message];
+    if (typeof message === "string" && message) return new ApiRequestError(status, [message]);
     if (Array.isArray(message)) {
       const parts = message.filter((m): m is string => typeof m === "string" && m.length > 0);
-      if (parts.length) return parts;
+      if (parts.length) return new ApiRequestError(status, parts);
     }
   }
-  if (status === 401) return ["Sign in to continue."];
-  if (status === 403) return ["You don't have access to this."];
-  if (status === 404) return ["Not found."];
-  return [`The server returned an error (${status}).`];
+  if (status === 401) return new ApiRequestError(status, ["Sign in to continue."], "unauthorized");
+  if (status === 403) return new ApiRequestError(status, ["You don't have access to this."], "forbidden");
+  if (status === 404) return new ApiRequestError(status, ["Not found."], "notFound");
+  return new ApiRequestError(status, [`The server returned an error (${status}).`], "server");
 }
 
 export type TokenGetter = () => Promise<string | null>;
@@ -95,7 +101,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
 
   if (auth) {
     const token = await getToken();
-    if (!token) throw new ApiRequestError(401, ["Sign in to continue."]);
+    if (!token) throw new ApiRequestError(401, ["Sign in to continue."], "unauthorized");
     headers.Authorization = `Bearer ${token}`;
   }
 
@@ -110,7 +116,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     });
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") throw error;
-    throw new ApiRequestError(0, ["Can't reach the FIXXY server. Check your connection and try again."]);
+    throw new ApiRequestError(0, ["Can't reach the FIXXY server. Check your connection and try again."], "offline");
   }
 
   let payload: unknown = null;
@@ -123,7 +129,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     }
   }
 
-  if (!res.ok) throw new ApiRequestError(res.status, detailsFromBody(payload, res.status));
+  if (!res.ok) throw errorFromBody(payload, res.status);
   return payload as T;
 }
 

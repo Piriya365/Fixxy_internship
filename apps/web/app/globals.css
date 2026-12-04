@@ -52,9 +52,9 @@
   --color-film-green: #1f7a43;
   --color-film-red: #a82a1c;
 
-  --font-display: var(--font-chakra), "IBM Plex Sans Thai", ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-chakra), var(--font-plex-thai), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-plex-thai), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-plex-mono), "IBM Plex Sans Thai", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-mono: var(--font-plex-mono), var(--font-plex-thai), ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Type scale: a 1.25 ratio for UI, one large fluid step for page titles. */
   --text-display: clamp(2.5rem, 1.6rem + 4.2vw, 5rem);
@@ -174,6 +174,7 @@
 
   p { text-wrap: pretty; }
 
+
   ::selection {
     background: var(--color-orange-500);
     color: var(--color-ink-950);
@@ -275,6 +276,19 @@
 .car-photo .car-ring-pulse { fill: none; stroke: var(--color-orange-500); stroke-width: 3px; transform-box: fill-box; transform-origin: center; }
 @keyframes car-ring-pulse { from { transform: scale(0.8); opacity: 0.9; } to { transform: scale(1.7); opacity: 0; } }
 .car-photo .car-ring[data-hl="true"] .car-ring-pulse { animation: car-ring-pulse 1.3s ease-out infinite; }
+
+/*
+ * Thai (html lang="th"). Stacked vowels and tone marks (น้ำ, ปั๊ม) need more leading than Latin, and Thai has
+ * no case and no tracking. Thai also reads smaller at the same size, so body text steps up slightly.
+ * Unlayered on purpose: these must beat Tailwind utilities (.uppercase, .text-display line-height).
+ * (Plex Mono has no Thai: Thai inside mono text falls back to Plex Sans Thai via --font-mono.)
+ */
+:lang(th) body { line-height: 1.7; font-size: 1.0625rem; }
+:lang(th) :is(h1, h2, h3, h4) { line-height: 1.35; letter-spacing: 0; }
+:lang(th) :is(.text-display, .text-title) { line-height: 1.3; letter-spacing: 0; }
+:lang(th) .text-display { font-size: clamp(2.25rem, 1.5rem + 3vw, 3.75rem); } /* Thai words are long: a smaller step keeps phrases whole */
+:lang(th) .uppercase { text-transform: none; }
+:lang(th) :is(.tracking-wider, .tracking-wide, .tracking-widest) { letter-spacing: 0; }
 
 /* Ported from Magic UI (components/ui/magic, MIT). */
 .marquee-track { animation: marquee var(--marquee-duration, 40s) linear infinite; }

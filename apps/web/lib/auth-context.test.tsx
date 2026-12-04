@@ -50,6 +50,7 @@ vi.mock("./firebase", () => ({
 }));
 
 import { AuthProvider, useAuth, type AuthApi } from "./auth-context";
+import { IntlWrapper } from "@/test/intl";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const fetchMock = vi.fn();
@@ -75,6 +76,7 @@ const mount = () =>
     <AuthProvider>
       <Probe />
     </AuthProvider>,
+    { wrapper: IntlWrapper },
   );
 const signedInUser = (token = "id-token-1") => ({ uid: "AbC123xyz", email: "a@b.co", getIdToken: vi.fn(async () => token) });
 

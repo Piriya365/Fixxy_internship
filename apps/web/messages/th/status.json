@@ -1,0 +1,29 @@
+{
+  "order": {
+    "pending": "รับคำสั่งซื้อแล้ว",
+    "confirmed": "ยืนยันแล้ว",
+    "processing": "กำลังแพ็ก",
+    "shipped": "จัดส่งแล้ว",
+    "completed": "ส่งถึงแล้ว",
+    "cancelled": "ยกเลิก"
+  },
+  "appointment": {
+    "pending": "รอยืนยัน",
+    "confirmed": "ยืนยันแล้ว",
+    "in_progress": "กำลังซ่อม",
+    "completed": "เสร็จแล้ว",
+    "cancelled": "ยกเลิก"
+  },
+  "payment": {
+    "cod": "เก็บเงินปลายทาง",
+    "promptpay": "พร้อมเพย์",
+    "bank_transfer": "โอนผ่านธนาคาร"
+  },
+  "category": {
+    "parts": "อะไหล่",
+    "oil-fluids": "น้ำมันและของเหลว",
+    "tires-wheels": "ยางและล้อ",
+    "electrical": "ระบบไฟฟ้า",
+    "accessories": "อุปกรณ์เสริม"
+  }
+}

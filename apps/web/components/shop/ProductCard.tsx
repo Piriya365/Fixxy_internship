@@ -1,8 +1,9 @@
 "use client";
 
-import Link from "next/link";
+import { useTranslations } from "next-intl";
 import type { Product } from "@fixxy/shared";
 import { Button } from "@/components/ui/Button";
+import { Link } from "@/i18n/navigation";
 import { EyeIcon } from "@/components/ui/icons";
 import { Stamp } from "@/components/ui/Stamp";
 import { baht, partNumber } from "@/lib/format";
@@ -16,6 +17,7 @@ export function discountPercent(product: Pick<Product, "price" | "originalPrice"
 }
 
 export function Price({ product, size = "md" }: { product: Pick<Product, "price" | "originalPrice">; size?: "md" | "lg" }) {
+  const t = useTranslations("shop.card");
   const off = discountPercent(product);
   return (
     <p className="flex flex-wrap items-baseline gap-x-2">
@@ -25,7 +27,7 @@ export function Price({ product, size = "md" }: { product: Pick<Product, "price"
       {off !== null && product.originalPrice && (
         <>
           <del className="font-mono text-sm text-steel-500">{baht(product.originalPrice)}</del>
-          <span className="sr-only">, {off} percent off</span>
+          <span className="sr-only">{t("percentOff", { off })}</span>
         </>
       )}
     </p>
@@ -33,6 +35,8 @@ export function Price({ product, size = "md" }: { product: Pick<Product, "price"
 }
 
 export function ProductCard({ product, onQuickView }: { product: Product; onQuickView: (p: Product) => void }) {
+  const t = useTranslations("shop.card");
+  const tBuy = useTranslations("shop.buy");
   const addToCart = useAddToCart();
   const soldOut = product.stock <= 0;
   const off = discountPercent(product);
@@ -44,7 +48,7 @@ export function ProductCard({ product, onQuickView }: { product: Product; onQuic
         {product.isSale && (
           <span className="absolute left-2 top-2">
             <Stamp tone="red" surface="film" className="bg-film">
-              Sale{off ? ` -${off}%` : ""}
+              {off ? t("saleOff", { off }) : t("sale")}
             </Stamp>
           </span>
         )}
@@ -70,11 +74,11 @@ export function ProductCard({ product, onQuickView }: { product: Product; onQuic
               block
               disabled={soldOut}
               onClick={() => addToCart(product)}
-              aria-label={soldOut ? `${product.name}, out of stock` : `Add ${product.name} to cart`}
+              aria-label={soldOut ? t("soldOutNamed", { name: product.name }) : t("addNamed", { name: product.name })}
             >
-              {soldOut ? "Out of stock" : "Add to cart"}
+              {soldOut ? tBuy("outOfStock") : tBuy("addToCart")}
             </Button>
-            <Button variant="secondary" size="sm" onClick={() => onQuickView(product)} aria-label={`Quick view ${product.name}`} className="shrink-0 px-2.5">
+            <Button variant="secondary" size="sm" onClick={() => onQuickView(product)} aria-label={t("quickViewNamed", { name: product.name })} className="shrink-0 px-2.5">
               <EyeIcon width={18} height={18} />
             </Button>
           </div>

@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { useMemo, useState } from "react";
 import type { AdminStats } from "@fixxy/shared";
-import { baht, formatShortDay, plural } from "@/lib/format";
+import { INTL_LOCALE } from "@/i18n/routing";
+import { baht, formatShortDay } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
 /** Round a maximum up to 1, 2 or 5 times a power of ten so the axis ends on a clean number. */
@@ -23,6 +25,10 @@ const PAD = { top: 16, right: 12, bottom: 34, left: 56 };
  * scale, and the readout above the chart follows hover and keyboard focus.
  */
 export function RevenueChart({ data }: { data: AdminStats["revenueByDay"] }) {
+  const t = useTranslations("admin.chart");
+  const locale = useLocale();
+  // Axis numbers in the reader's locale: "2.5k" / "2.5K".
+  const axis = useMemo(() => new Intl.NumberFormat(INTL_LOCALE[locale], { notation: "compact" }), [locale]);
   const [active, setActive] = useState<number | null>(null);
   const max = niceMax(Math.max(0, ...data.map((d) => d.revenue)));
   const plotW = W - PAD.left - PAD.right;
@@ -38,28 +44,31 @@ export function RevenueChart({ data }: { data: AdminStats["revenueByDay"] }) {
     <figure>
       <figcaption className="flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
         <div>
-          <p className="text-sm text-steel-400">Revenue, last {data.length} days</p>
+          <p className="text-sm text-steel-400">{t("caption", { days: data.length })}</p>
           <p className="font-mono text-3xl font-medium text-steel-100">{baht(total)}</p>
         </div>
         <p className="min-h-10 font-mono text-sm text-steel-300" aria-live="polite">
           {shown ? (
-            <>
-              <span className="text-orange-300">{formatShortDay(shown.date)}</span>: {baht(shown.revenue)} from {plural(shown.orders, "order")}
-            </>
+            t.rich("readout", {
+              day: formatShortDay(shown.date, locale),
+              amount: baht(shown.revenue),
+              count: shown.orders,
+              hl: (chunks) => <span className="text-orange-300">{chunks}</span>,
+            })
           ) : (
-            <>{plural(orders, "order")} in this period</>
+            t("periodOrders", { count: orders })
           )}
         </p>
       </figcaption>
 
-      <svg viewBox={`0 0 ${W} ${H}`} className="mt-3 h-auto w-full" role="group" aria-label="Daily revenue bars">
-        {ticks.map((t) => {
-          const y = PAD.top + plotH * (1 - t);
+      <svg viewBox={`0 0 ${W} ${H}`} className="mt-3 h-auto w-full" role="group" aria-label={t("barsLabel")}>
+        {ticks.map((tick) => {
+          const y = PAD.top + plotH * (1 - tick);
           return (
-            <g key={t}>
-              <line x1={PAD.left} x2={W - PAD.right} y1={y} y2={y} stroke="var(--color-ink-600)" strokeWidth={1} strokeDasharray={t === 0 ? undefined : "3 4"} />
+            <g key={tick}>
+              <line x1={PAD.left} x2={W - PAD.right} y1={y} y2={y} stroke="var(--color-ink-600)" strokeWidth={1} strokeDasharray={tick === 0 ? undefined : "3 4"} />
               <text x={PAD.left - 8} y={y + 4} textAnchor="end" className="fill-steel-400 font-mono" fontSize={11}>
-                {t === 0 ? "0" : max * t >= 1000 ? `${(max * t) / 1000}k` : max * t}
+                {axis.format(max * tick)}
               </text>
             </g>
           );
@@ -70,7 +79,7 @@ export function RevenueChart({ data }: { data: AdminStats["revenueByDay"] }) {
           const x = PAD.left + slot * i + (slot - barW) / 2;
           const y = PAD.top + plotH - h;
           const isActive = active === i;
-          const label = `${formatShortDay(d.date)}: ${baht(d.revenue)} from ${plural(d.orders, "order")}`;
+          const label = t("barLabel", { day: formatShortDay(d.date, locale), amount: baht(d.revenue), count: d.orders });
           const day = Number(d.date.slice(8, 10));
           return (
             <g
@@ -109,7 +118,7 @@ export function RevenueChart({ data }: { data: AdminStats["revenueByDay"] }) {
                 fontSize={11}
                 className={cn("font-mono", isActive ? "fill-steel-100" : "fill-steel-400")}
               >
-                {day === 1 || i === 0 ? formatShortDay(d.date) : day}
+                {day === 1 || i === 0 ? formatShortDay(d.date, locale) : day}
               </text>
             </g>
           );

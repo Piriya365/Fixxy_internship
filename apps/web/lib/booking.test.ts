@@ -1,5 +1,9 @@
+import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
+import { MESSAGES } from "@/i18n/messages";
 import { addDays, bayLabel, buildDateStrip, todayInShop, weekdayOf } from "./booking";
+
+const slots = (locale: "en" | "th") => createTranslator({ locale, messages: MESSAGES[locale], namespace: "booking.slots" });
 
 describe("booking dates", () => {
   it("uses the Bangkok calendar day, not UTC", () => {
@@ -23,10 +27,23 @@ describe("booking dates", () => {
     expect(cells.find((c) => c.date === "2027-01-01")?.startsMonth).toBe(true);
   });
 
+  it("names days and months in Thai for the Thai strip", () => {
+    const [first] = buildDateStrip("2026-12-03", 0, "th");
+    expect(first).toMatchObject({ date: "2026-12-03", weekday: "พฤหัส", day: 3, month: "ธ.ค." });
+  });
+
   it("describes bays", () => {
-    expect(bayLabel({ remaining: 2, available: true })).toBe("2 bays free");
-    expect(bayLabel({ remaining: 1, available: true })).toBe("1 bay left");
-    expect(bayLabel({ remaining: 0, available: false })).toBe("Full");
-    expect(bayLabel({ remaining: 2, available: false })).toBe("Passed");
+    const t = slots("en");
+    expect(bayLabel({ remaining: 2, available: true }, t)).toBe("2 bays free");
+    expect(bayLabel({ remaining: 1, available: true }, t)).toBe("1 bay left");
+    expect(bayLabel({ remaining: 0, available: false }, t)).toBe("Full");
+    expect(bayLabel({ remaining: 2, available: false }, t)).toBe("Passed");
+  });
+
+  it("describes bays in Thai", () => {
+    const t = slots("th");
+    expect(bayLabel({ remaining: 2, available: true }, t)).toBe("ว่าง 2 ช่อง");
+    expect(bayLabel({ remaining: 1, available: true }, t)).toBe("เหลือ 1 ช่อง");
+    expect(bayLabel({ remaining: 0, available: false }, t)).toBe("เต็ม");
   });
 });

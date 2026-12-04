@@ -11,6 +11,7 @@ allowBuilds:
   "@firebase/util": false # writes Firebase App Hosting auto-init defaults
   protobufjs: false # version check only
   re2: false # optional native regex for firebase-tools/superstatic (emulators); falls back to RegExp
+  "@parcel/watcher": false # next-intl message extraction watcher; prebuilt binaries ship as optional deps
 
 minimumReleaseAgeExclude:
   - firebase-tools@15.38.0

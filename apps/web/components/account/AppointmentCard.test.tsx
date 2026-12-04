@@ -1,8 +1,9 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Appointment } from "@fixxy/shared";
 import { describe, expect, it } from "vitest";
 import { ToastProvider } from "@/lib/toast-context";
+import { renderWithIntl } from "@/test/intl";
 import { AppointmentsManagerRow } from "@/components/admin/AppointmentsManager";
 import { AppointmentCard } from "./AppointmentCard";
 
@@ -28,7 +29,7 @@ const legacy = {
 describe("legacy appointments", () => {
   it("the account card shows what exists and says what is missing", async () => {
     const user = userEvent.setup();
-    render(
+    renderWithIntl(
       <ToastProvider>
         <ul>
           <AppointmentCard appointment={legacy} onChange={() => {}} />
@@ -46,7 +47,7 @@ describe("legacy appointments", () => {
 
   it("the admin row copes the same way and falls back to the email for the customer", async () => {
     const user = userEvent.setup();
-    render(
+    renderWithIntl(
       <ToastProvider>
         <ul>
           <AppointmentsManagerRow appointment={legacy} onChange={() => {}} />
@@ -59,5 +60,25 @@ describe("legacy appointments", () => {
     expect(screen.getByText(/made on the old site/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /update status/i })).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/undefined|null/);
+  });
+
+  it("the account card speaks Thai on /th", async () => {
+    const user = userEvent.setup();
+    renderWithIntl(
+      <ToastProvider>
+        <ul>
+          <AppointmentCard appointment={{ ...legacy, status: "confirmed" }} onChange={() => {}} />
+        </ul>
+      </ToastProvider>,
+      { locale: "th" },
+    );
+    expect(screen.getByText("รอยืนยันบริการ")).toBeInTheDocument();
+    expect(screen.getByText(/จันทร์ 2 มิ\.ย\., Morning \(9-12\)/)).toBeInTheDocument();
+    expect(screen.getByText(/ไม่ได้ระบุรถยนต์/)).toBeInTheDocument();
+    expect(screen.getAllByText("ยืนยันแล้ว").length).toBeGreaterThan(0);
+    await user.click(screen.getByRole("button", { expanded: false }));
+    expect(screen.getByText("ไม่มีเบอร์โทร")).toBeInTheDocument();
+    expect(screen.getByText(/30 พ\.ค\. 2568/)).toBeInTheDocument(); // Buddhist year
+    expect(screen.getByRole("button", { name: "ยกเลิกนัดหมาย" })).toBeInTheDocument();
   });
 });

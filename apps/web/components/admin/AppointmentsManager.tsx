@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { APPOINTMENT_STATUSES, type Appointment, type AppointmentStatus } from "@fixxy/shared";
 import { AppointmentTimeline } from "@/components/account/StatusTimeline";
@@ -7,19 +8,24 @@ import { Button } from "@/components/ui/Button";
 import { inlineControlClasses } from "@/components/ui/Field";
 import { EmptyState, Notice } from "@/components/ui/Layout";
 import { Stamp } from "@/components/ui/Stamp";
-import { api, errorMessage } from "@/lib/api";
+import { api } from "@/lib/api";
+import { useErrorMessage } from "@/lib/error-message";
 import { cn } from "@/lib/cn";
-import { describeAppointment } from "@/lib/appointment-display";
-import { formatDateTime, plural } from "@/lib/format";
-import { APPOINTMENT_LABEL, APPOINTMENT_TONE, nextAppointmentStatuses } from "@/lib/status";
+import { useDescribeAppointment } from "@/lib/appointment-display";
+import { formatDateTime } from "@/lib/format";
+import { APPOINTMENT_TONE, nextAppointmentStatuses } from "@/lib/status";
 import { useToast } from "@/lib/toast-context";
 import { StatusUpdateForm } from "./StatusUpdateForm";
 import { CalendarIcon } from "@/components/ui/icons";
 
 export function AppointmentsManagerRow({ appointment: a, onChange }: { appointment: Appointment; onChange: (a: Appointment) => void }) {
+  const t = useTranslations("admin.appointments");
+  const tStatus = useTranslations("status");
+  const locale = useLocale();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const panelId = useId();
+  const describeAppointment = useDescribeAppointment();
   const view = describeAppointment(a);
 
   return (
@@ -39,32 +45,32 @@ export function AppointmentsManagerRow({ appointment: a, onChange }: { appointme
           {view.service} <span className="text-steel-500">{view.customer}, {view.vehicle}</span>
         </span>
         <span className="justify-self-end md:justify-self-start">
-          <Stamp tone={APPOINTMENT_TONE[a.status]}>{APPOINTMENT_LABEL[a.status]}</Stamp>
+          <Stamp tone={APPOINTMENT_TONE[a.status]}>{tStatus(`appointment.${a.status}`)}</Stamp>
         </span>
       </button>
       <div id={panelId} hidden={!open} className="space-y-6 border-t border-ink-600 p-4">
         <AppointmentTimeline appointment={a} />
         <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
           <div>
-            <dt className="text-steel-400">Customer</dt>
+            <dt className="text-steel-400">{t("customer")}</dt>
             <dd className="text-steel-100">{view.customer}</dd>
             <dd className="font-mono text-steel-300">{view.phone}</dd>
-            <dd className="text-steel-300">{a.customerEmail || "No email"}</dd>
+            <dd className="text-steel-300">{a.customerEmail || t("noEmail")}</dd>
           </div>
           <div>
-            <dt className="text-steel-400">Vehicle</dt>
+            <dt className="text-steel-400">{t("vehicle")}</dt>
             <dd className="text-steel-100">{view.vehicle}</dd>
-            <dt className="pt-2 text-steel-400">Requested</dt>
-            <dd className="font-mono text-steel-300">{formatDateTime(a.createdAt)}</dd>
+            <dt className="pt-2 text-steel-400">{t("requested")}</dt>
+            <dd className="font-mono text-steel-300">{formatDateTime(a.createdAt, locale)}</dd>
           </div>
           {view.legacy && (
             <div className="sm:col-span-2">
-              <dd className="text-steel-400">Made on the old site: the time or contact details may be incomplete. Check before confirming.</dd>
+              <dd className="text-steel-400">{t("legacy")}</dd>
             </div>
           )}
           {a.message && (
             <div className="sm:col-span-2">
-              <dt className="text-steel-400">Customer note</dt>
+              <dt className="text-steel-400">{t("customerNote")}</dt>
               <dd className="text-steel-200">{a.message}</dd>
             </div>
           )}
@@ -73,11 +79,11 @@ export function AppointmentsManagerRow({ appointment: a, onChange }: { appointme
           key={a.status}
           idPrefix={`appt-${a.id}`}
           allowed={nextAppointmentStatuses(a.status)}
-          labels={APPOINTMENT_LABEL}
+          label={(s) => tStatus(`appointment.${s}`)}
           onSubmit={async (status, note) => {
             const updated = await api.appointments.setStatus(a.id, status, note || undefined);
             onChange(updated);
-            toast(`Booking ${updated.code} is now ${APPOINTMENT_LABEL[updated.status].toLowerCase()}.`, "success");
+            toast(t("updated", { code: updated.code, status: tStatus(`appointment.${updated.status}`).toLocaleLowerCase(locale) }), "success");
           }}
         />
       </div>
@@ -86,6 +92,10 @@ export function AppointmentsManagerRow({ appointment: a, onChange }: { appointme
 }
 
 export function AppointmentsManager() {
+  const t = useTranslations("admin.appointments");
+  const tc = useTranslations("admin.common");
+  const tStatus = useTranslations("status");
+  const errorText = useErrorMessage();
   const [items, setItems] = useState<Appointment[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<AppointmentStatus | "all">("all");
@@ -95,7 +105,7 @@ export function AppointmentsManager() {
     try {
       setItems(await api.appointments.list());
     } catch (e) {
-      setError(errorMessage(e));
+      setError(errorText(e));
     }
   }, []);
   useEffect(() => {
@@ -106,35 +116,35 @@ export function AppointmentsManager() {
 
   if (error)
     return (
-      <Notice tone="error" title="Couldn't load appointments">
+      <Notice tone="error" title={t("loadError")}>
         <p>{error}</p>
         <Button variant="secondary" size="sm" className="mt-3" onClick={() => void load()}>
-          Try again
+          {tc("tryAgain")}
         </Button>
       </Notice>
     );
-  if (!items) return <div className="h-40 animate-pulse bg-ink-800" aria-busy="true" aria-label="Loading appointments" />;
+  if (!items) return <div className="h-40 animate-pulse bg-ink-800" aria-busy="true" aria-label={t("loading")} />;
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="font-mono text-sm text-steel-400">{plural(visible.length, "booking")}</p>
+        <p className="font-mono text-sm text-steel-400">{t("count", { count: visible.length })}</p>
         <div className="flex items-center gap-2">
           <label htmlFor="appt-filter" className="text-sm text-steel-400">
-            Show
+            {tc("show")}
           </label>
           <select id="appt-filter" value={filter} onChange={(e) => setFilter(e.target.value as AppointmentStatus | "all")} className={cn(inlineControlClasses(), "w-40")}>
-            <option value="all">All statuses</option>
+            <option value="all">{tc("allStatuses")}</option>
             {APPOINTMENT_STATUSES.map((s) => (
               <option key={s} value={s}>
-                {APPOINTMENT_LABEL[s]}
+                {tStatus(`appointment.${s}`)}
               </option>
             ))}
           </select>
         </div>
       </div>
       {visible.length === 0 ? (
-        <EmptyState icon={<CalendarIcon size={26} />} title="No bookings here">{filter === "all" ? "Bookings from the website will show up here." : "No bookings have this status."}</EmptyState>
+        <EmptyState icon={<CalendarIcon size={26} />} title={t("emptyTitle")}>{filter === "all" ? t("emptyAll") : t("emptyFiltered")}</EmptyState>
       ) : (
         <ul className="space-y-2">
           {visible.map((a) => (

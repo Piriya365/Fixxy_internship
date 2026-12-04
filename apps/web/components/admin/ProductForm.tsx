@@ -1,14 +1,15 @@
 "use client";
 
 import Image from "next/image";
+import { useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 import { PRODUCT_CATEGORIES, type Product, type ProductCategory, type ProductInput, type ProductUpdateInput } from "@fixxy/shared";
 import { Button } from "@/components/ui/Button";
 import { CloseButton, Dialog } from "@/components/ui/Dialog";
 import { SelectField, TextAreaField, TextField } from "@/components/ui/Field";
 import { Notice } from "@/components/ui/Layout";
-import { api, errorMessage } from "@/lib/api";
-import { CATEGORY_LABEL } from "@/lib/status";
+import { api } from "@/lib/api";
+import { useErrorMessage } from "@/lib/error-message";
 import { isDataImage, isValidImageRef } from "@/lib/validation";
 import { useToast } from "@/lib/toast-context";
 
@@ -42,17 +43,22 @@ function fromProduct(p: Product | null): FormState {
   };
 }
 
-/** Validate the editable fields (everything except stock). Returns an error message or the update body. */
-export function toProductUpdate(f: FormState): { error: string } | { input: ProductUpdateInput } {
+/** A validation problem: a key under `admin.productForm.errors`, plus its values. */
+export interface FormError {
+  key: "nameBrand" | "price" | "image" | "salePrice" | "stock" | "delta" | "belowZero";
+  values?: { current: number };
+}
+
+/** Validate the editable fields (everything except stock). Returns an error or the update body. */
+export function toProductUpdate(f: FormState): { error: FormError } | { input: ProductUpdateInput } {
   const price = Number(f.price);
-  if (!f.name.trim() || !f.brand.trim()) return { error: "Name and brand are required." };
-  if (!Number.isInteger(price) || price < 1) return { error: "Price must be a whole number of baht, 1 or more." };
-  if (f.imageUrl.trim() && !isValidImageRef(f.imageUrl))
-    return { error: "Image must be a path like /image/part.png (no ? or #) or an http(s) link. Base64 data isn't accepted." };
+  if (!f.name.trim() || !f.brand.trim()) return { error: { key: "nameBrand" } };
+  if (!Number.isInteger(price) || price < 1) return { error: { key: "price" } };
+  if (f.imageUrl.trim() && !isValidImageRef(f.imageUrl)) return { error: { key: "image" } };
   let originalPrice: number | null = null;
   if (f.isSale) {
     originalPrice = Number(f.originalPrice);
-    if (!Number.isInteger(originalPrice) || originalPrice <= price) return { error: "For a sale, the original price must be higher than the price." };
+    if (!Number.isInteger(originalPrice) || originalPrice <= price) return { error: { key: "salePrice" } };
   }
   return {
     input: {
@@ -69,23 +75,24 @@ export function toProductUpdate(f: FormState): { error: string } | { input: Prod
 }
 
 /** Creating a product also needs its initial stock. */
-export function toProductCreate(f: FormState): { error: string } | { input: ProductInput } {
+export function toProductCreate(f: FormState): { error: FormError } | { input: ProductInput } {
   const result = toProductUpdate(f);
   if ("error" in result) return result;
   const stock = Number(f.stock);
-  if (!Number.isInteger(stock) || stock < 0) return { error: "Stock must be a whole number, 0 or more." };
+  if (!Number.isInteger(stock) || stock < 0) return { error: { key: "stock" } };
   return { input: { ...result.input, stock } };
 }
 
 /** Parse the +/- stock delta: a non-zero whole number. */
-export function parseStockDelta(value: string, current: number): { error: string } | { delta: number } {
+export function parseStockDelta(value: string, current: number): { error: FormError } | { delta: number } {
   const delta = Number(value);
-  if (!value.trim() || !Number.isInteger(delta) || delta === 0) return { error: "Enter a whole number other than 0, like 10 or -3." };
-  if (current + delta < 0) return { error: `That would take stock below 0 (there are ${current}).` };
+  if (!value.trim() || !Number.isInteger(delta) || delta === 0) return { error: { key: "delta" } };
+  if (current + delta < 0) return { error: { key: "belowZero", values: { current } } };
   return { delta };
 }
 
 function Preview({ src, legacy }: { src: string; legacy?: string | null }) {
+  const t = useTranslations("admin.productForm");
   const [failedFor, setFailedFor] = useState<string | null>(null);
   const typed = src.trim();
   const value = typed || legacy || "";
@@ -96,7 +103,7 @@ function Preview({ src, legacy }: { src: string; legacy?: string | null }) {
         <Image
           key={value}
           src={value}
-          alt="Preview of the product image"
+          alt={t("previewAlt")}
           fill
           sizes="192px"
           unoptimized
@@ -104,14 +111,18 @@ function Preview({ src, legacy }: { src: string; legacy?: string | null }) {
           className="object-contain p-3 mix-blend-multiply"
         />
       ) : (
-        <p className="px-3 text-center text-xs text-film-muted">{value ? "That path or URL can't be shown. Use /image/... or an http(s) link." : "Image preview appears here."}</p>
+        <p className="px-3 text-center text-xs text-film-muted">{value ? t("previewBroken") : t("previewEmpty")}</p>
       )}
     </div>
   );
 }
 
 export function ProductForm({ product, open, onClose, onSaved }: { product: Product | null; open: boolean; onClose: () => void; onSaved: (p: Product) => void }) {
+  const t = useTranslations("admin.productForm");
+  const tStatus = useTranslations("status");
+  const apiErrorText = useErrorMessage();
   const { toast } = useToast();
+  const errorText = (e: FormError) => (e.key === "belowZero" ? t("errors.belowZero", { current: e.values?.current ?? 0 }) : t(`errors.${e.key}`));
   const [f, setF] = useState<FormState>(() => fromProduct(product));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -129,7 +140,7 @@ export function ProductForm({ product, open, onClose, onSaved }: { product: Prod
     e.preventDefault();
     const result = product ? toProductUpdate(f) : toProductCreate(f);
     if ("error" in result) {
-      setError(result.error);
+      setError(errorText(result.error));
       return;
     }
     setError(null);
@@ -139,10 +150,10 @@ export function ProductForm({ product, open, onClose, onSaved }: { product: Prod
         ? await api.products.update(product.id, result.input as ProductUpdateInput)
         : await api.products.create(result.input as ProductInput);
       onSaved(saved);
-      toast(product ? `Saved ${saved.name}.` : `Added ${saved.name}.`, "success");
+      toast(product ? t("saved", { name: saved.name }) : t("added", { name: saved.name }), "success");
       onClose();
     } catch (err) {
-      setError(errorMessage(err));
+      setError(apiErrorText(err));
     } finally {
       setBusy(false);
     }
@@ -152,7 +163,7 @@ export function ProductForm({ product, open, onClose, onSaved }: { product: Prod
     if (!product) return;
     const parsed = parseStockDelta(delta, stock);
     if ("error" in parsed) {
-      setStockError(parsed.error);
+      setStockError(errorText(parsed.error));
       return;
     }
     setStockError(null);
@@ -163,69 +174,69 @@ export function ProductForm({ product, open, onClose, onSaved }: { product: Prod
       setDelta("");
       setStockNote("");
       onSaved(updated);
-      toast(`Stock for ${updated.name} is now ${updated.stock}.`, "success");
+      toast(t("stockUpdated", { name: updated.name, stock: updated.stock }), "success");
     } catch (err) {
-      setStockError(errorMessage(err));
+      setStockError(apiErrorText(err));
     } finally {
       setStockBusy(false);
     }
   };
 
   return (
-    <Dialog open={open} onClose={onClose} label={product ? "Edit product" : "Add product"} className="max-w-3xl">
+    <Dialog open={open} onClose={onClose} label={product ? t("editTitle") : t("addTitle")} className="max-w-3xl">
       <form onSubmit={submit}>
         <div className="flex items-center justify-between border-b border-ink-600 px-5 py-3">
-          <h2 className="font-display text-xl font-bold">{product ? "Edit product" : "Add product"}</h2>
-          <CloseButton onClick={onClose} />
+          <h2 className="font-display text-xl font-bold">{product ? t("editTitle") : t("addTitle")}</h2>
+          <CloseButton onClick={onClose} label={t("close")} />
         </div>
 
         <div className="grid gap-5 p-5 md:grid-cols-[minmax(0,1fr)_12rem]">
           <div className="grid gap-4 sm:grid-cols-2">
-            <TextField data-autofocus label="Name" required value={f.name} onChange={(e) => set("name", e.target.value)} placeholder="Brembo brake pad" className="sm:col-span-2" />
-            <TextField label="Brand" required value={f.brand} onChange={(e) => set("brand", e.target.value)} placeholder="Brembo" />
-            <SelectField label="Category" value={f.category} onChange={(e) => set("category", e.target.value as ProductCategory)}>
+            <TextField data-autofocus label={t("name")} required value={f.name} onChange={(e) => set("name", e.target.value)} placeholder={t("namePlaceholder")} className="sm:col-span-2" />
+            <TextField label={t("brand")} required value={f.brand} onChange={(e) => set("brand", e.target.value)} placeholder={t("brandPlaceholder")} />
+            <SelectField label={t("category")} value={f.category} onChange={(e) => set("category", e.target.value as ProductCategory)}>
               {PRODUCT_CATEGORIES.map((c) => (
                 <option key={c} value={c}>
-                  {CATEGORY_LABEL[c]}
+                  {tStatus(`category.${c}`)}
                 </option>
               ))}
             </SelectField>
-            <TextField label="Price (baht)" required type="number" min={1} step={1} inputMode="numeric" value={f.price} onChange={(e) => set("price", e.target.value)} />
+            <TextField label={t("price")} required type="number" min={1} step={1} inputMode="numeric" value={f.price} onChange={(e) => set("price", e.target.value)} />
             {!product && (
-              <TextField label="Initial stock" required type="number" min={0} step={1} inputMode="numeric" value={f.stock} onChange={(e) => set("stock", e.target.value)} />
+              <TextField label={t("initialStock")} required type="number" min={0} step={1} inputMode="numeric" value={f.stock} onChange={(e) => set("stock", e.target.value)} />
             )}
 
             <label className="flex items-center gap-3 sm:col-span-2">
               <input type="checkbox" checked={f.isSale} onChange={(e) => set("isSale", e.target.checked)} className="size-4 accent-orange-500" />
-              <span className="text-sm text-steel-200">On sale</span>
+              <span className="text-sm text-steel-200">{t("onSale")}</span>
             </label>
             {f.isSale && (
               <TextField
-                label="Original price (baht)"
+                label={t("originalPrice")}
                 type="number"
                 min={2}
                 step={1}
                 inputMode="numeric"
                 value={f.originalPrice}
                 onChange={(e) => set("originalPrice", e.target.value)}
-                hint="Shown crossed out next to the price."
+                hint={t("originalPriceHint")}
                 className="sm:col-span-2"
               />
             )}
 
             <TextField
-              label="Image path or URL"
+              label={t("image")}
               value={f.imageUrl}
               onChange={(e) => set("imageUrl", e.target.value)}
               placeholder="/image/product_1_1.png"
               hint={
                 legacyImage && !f.imageUrl.trim()
-                  ? "This product has an image embedded by the old site, which can't be saved again. Add a path or link to replace it, or leave this empty to use the placeholder."
-                  : "A file under /image/ (no ? or #) or an http(s) link. Embedded base64 images aren't accepted."
+                  ? t("imageHintLegacy")
+                  : t("imageHint")
               }
               className="sm:col-span-2"
             />
-            <div className="flex flex-wrap gap-1.5 sm:col-span-2" role="group" aria-label="Images that ship with the site">
+            <div className="flex flex-wrap gap-1.5 sm:col-span-2" role="group" aria-label={t("localImages")}>
               {LOCAL_IMAGES.map((file) => (
                 <button
                   key={file}
@@ -238,25 +249,25 @@ export function ProductForm({ product, open, onClose, onSaved }: { product: Prod
               ))}
             </div>
 
-            <TextAreaField label="Description" rows={4} value={f.description} onChange={(e) => set("description", e.target.value)} className="sm:col-span-2" />
+            <TextAreaField label={t("description")} rows={4} value={f.description} onChange={(e) => set("description", e.target.value)} className="sm:col-span-2" />
 
             {product && (
               <fieldset className="grid gap-3 border border-ink-600 p-3 sm:col-span-2 sm:grid-cols-[6rem_minmax(0,1fr)_auto] sm:items-end">
                 <legend className="px-1 text-sm font-medium text-steel-300">
-                  Stock: <span className="font-mono text-steel-100">{stock}</span> in stock
+                  {t.rich("stockLegend", { stock, n: (chunks) => <span className="font-mono text-steel-100">{chunks}</span> })}
                 </legend>
                 <TextField
-                  label="Change by"
+                  label={t("changeBy")}
                   type="number"
                   step={1}
                   inputMode="numeric"
-                  placeholder="+10 or -3"
+                  placeholder={t("changeByPlaceholder")}
                   value={delta}
                   onChange={(e) => (setDelta(e.target.value), setStockError(null))}
                 />
-                <TextField label="Note (optional)" maxLength={200} value={stockNote} onChange={(e) => setStockNote(e.target.value)} placeholder="Delivery from supplier" />
+                <TextField label={t("stockNote")} maxLength={200} value={stockNote} onChange={(e) => setStockNote(e.target.value)} placeholder={t("stockNotePlaceholder")} />
                 <Button variant="secondary" loading={stockBusy} onClick={applyStock}>
-                  Apply
+                  {t("apply")}
                 </Button>
                 {stockError && (
                   <div className="sm:col-span-3">
@@ -268,7 +279,7 @@ export function ProductForm({ product, open, onClose, onSaved }: { product: Prod
           </div>
 
           <div>
-            <p className="mb-1.5 text-sm font-medium text-steel-300">Preview</p>
+            <p className="mb-1.5 text-sm font-medium text-steel-300">{t("preview")}</p>
             <Preview src={f.imageUrl} legacy={legacyImage} />
           </div>
         </div>
@@ -281,10 +292,10 @@ export function ProductForm({ product, open, onClose, onSaved }: { product: Prod
 
         <div className="flex justify-end gap-3 border-t border-ink-600 px-5 py-4">
           <Button variant="secondary" onClick={onClose}>
-            Cancel
+            {t("cancel")}
           </Button>
           <Button type="submit" loading={busy}>
-            {product ? "Save changes" : "Add product"}
+            {product ? t("save") : t("addTitle")}
           </Button>
         </div>
       </form>

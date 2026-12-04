@@ -1,14 +1,18 @@
 "use client";
 
+import { useLocale, useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import type { Order } from "@fixxy/shared";
 import { Stamp } from "@/components/ui/Stamp";
 import { baht, formatDateTime } from "@/lib/format";
-import { ORDER_LABEL, ORDER_TONE, PAYMENT_LABEL } from "@/lib/status";
+import { ORDER_TONE } from "@/lib/status";
 import { cn } from "@/lib/cn";
 import { OrderTimeline } from "./StatusTimeline";
 
 export function OrderCard({ order, defaultOpen = false }: { order: Order; defaultOpen?: boolean }) {
+  const t = useTranslations("account.order");
+  const tStatus = useTranslations("status");
+  const locale = useLocale();
   const [open, setOpen] = useState(defaultOpen);
   const panelId = useId();
   return (
@@ -23,12 +27,12 @@ export function OrderCard({ order, defaultOpen = false }: { order: Order; defaul
         <span>
           <span className="block font-mono text-base font-medium text-steel-100">{order.code}</span>
           <span className="block text-sm text-steel-400">
-            {formatDateTime(order.createdAt)}, {order.items.length} {order.items.length === 1 ? "item" : "items"}
+            {t("summary", { date: formatDateTime(order.createdAt, locale), count: order.items.length })}
           </span>
         </span>
         <span className="justify-self-end font-mono text-lg font-medium text-steel-100 sm:order-none">{baht(order.total)}</span>
         <span className="col-span-2 flex items-center justify-between gap-3 sm:col-span-1 sm:justify-end">
-          <Stamp tone={ORDER_TONE[order.status]}>{ORDER_LABEL[order.status]}</Stamp>
+          <Stamp tone={ORDER_TONE[order.status]}>{tStatus(`order.${order.status}`)}</Stamp>
           <svg viewBox="0 0 12 8" width="12" height="8" aria-hidden className={cn("text-steel-400 transition-transform", open && "rotate-180")}>
             <path d="M1 1l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.5" />
           </svg>
@@ -40,17 +44,17 @@ export function OrderCard({ order, defaultOpen = false }: { order: Order; defaul
 
         <div className="grid gap-6 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
           <table className="w-full text-sm">
-            <caption className="sr-only">Items in order {order.code}</caption>
+            <caption className="sr-only">{t("caption", { code: order.code })}</caption>
             <thead>
               <tr className="border-b border-ink-600 text-left text-steel-400">
                 <th scope="col" className="pb-2 font-normal">
-                  Item
+                  {t("item")}
                 </th>
                 <th scope="col" className="pb-2 text-right font-normal">
-                  Qty
+                  {t("qty")}
                 </th>
                 <th scope="col" className="pb-2 text-right font-normal">
-                  Total
+                  {t("total")}
                 </th>
               </tr>
             </thead>
@@ -69,13 +73,13 @@ export function OrderCard({ order, defaultOpen = false }: { order: Order; defaul
             <tfoot className="border-t border-ink-600 font-mono">
               <tr>
                 <th scope="row" colSpan={2} className="pt-2 text-right font-sans font-normal text-steel-400">
-                  Shipping
+                  {t("shipping")}
                 </th>
-                <td className="pt-2 text-right">{order.shippingFee === 0 ? "Free" : baht(order.shippingFee)}</td>
+                <td className="pt-2 text-right">{order.shippingFee === 0 ? t("free") : baht(order.shippingFee)}</td>
               </tr>
               <tr className="text-base text-orange-300">
                 <th scope="row" colSpan={2} className="text-right font-sans font-semibold text-steel-100">
-                  Total
+                  {t("total")}
                 </th>
                 <td className="text-right">{baht(order.total)}</td>
               </tr>
@@ -84,14 +88,14 @@ export function OrderCard({ order, defaultOpen = false }: { order: Order; defaul
 
           <dl className="space-y-2 text-sm">
             <div>
-              <dt className="text-steel-400">Ship to</dt>
+              <dt className="text-steel-400">{t("shipTo")}</dt>
               <dd className="text-steel-100">{order.shippingName}</dd>
               <dd className="whitespace-pre-line text-steel-300">{order.shippingAddress}</dd>
               <dd className="font-mono text-steel-300">{order.shippingPhone}</dd>
             </div>
             <div>
-              <dt className="text-steel-400">Payment</dt>
-              <dd className="text-steel-100">{PAYMENT_LABEL[order.paymentMethod]}</dd>
+              <dt className="text-steel-400">{t("payment")}</dt>
+              <dd className="text-steel-100">{tStatus(`payment.${order.paymentMethod}`)}</dd>
             </div>
           </dl>
         </div>

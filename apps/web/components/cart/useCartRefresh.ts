@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, isApiError } from "@/lib/api";
 import { reconcileCart, type CartProduct, type ReconcileReport } from "@/lib/cart";
@@ -12,6 +13,7 @@ import { useToast } from "@/lib/toast-context";
  * that were deleted. Runs once when the checkout opens; `refresh()` can be called again (after a 409).
  */
 export function useCartRefresh({ auto }: { auto: boolean }) {
+  const t = useTranslations("cart.refresh");
   const cart = useCart();
   const { toast } = useToast();
   const [refreshing, setRefreshing] = useState(false);
@@ -34,13 +36,13 @@ export function useCartRefresh({ auto }: { auto: boolean }) {
       // Reconcile against the lines as they are now, in case the person edited the cart meanwhile.
       const report = reconcileCart(cart.getLines(), Object.fromEntries(entries));
       if (report.removed.length || report.priceChanges.length || report.otherChanges) cart.replace(report.lines);
-      for (const name of report.removed) toast(`${name} is no longer sold and was removed from your cart.`, "info");
+      for (const name of report.removed) toast(t("removed", { name }), "info");
       if (report.priceChanges.length) {
         const first = report.priceChanges[0]!;
         toast(
           report.priceChanges.length === 1
-            ? `The price of ${first.name} changed from ${baht(first.from)} to ${baht(first.to)}.`
-            : `Prices changed for ${report.priceChanges.length} items. Check the total before you order.`,
+            ? t("priceChanged", { name: first.name, from: baht(first.from), to: baht(first.to) })
+            : t("pricesChanged", { count: report.priceChanges.length }),
           "info",
         );
       }
@@ -48,7 +50,7 @@ export function useCartRefresh({ auto }: { auto: boolean }) {
     } finally {
       setRefreshing(false);
     }
-  }, [cart, toast]);
+  }, [cart, toast, t]);
 
   useEffect(() => {
     if (!auto || started.current || !cart.hydrated || cart.lines.length === 0) return;
