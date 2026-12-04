@@ -24,6 +24,7 @@ Both apps build against this file and `packages/shared` (`@fixxy/shared`). Chang
 | GET | `/products` | public | `?q=&category=&brand=&sort=newest\|price_asc\|price_desc\|name&sale=true` | `Product[]` |
 | GET | `/products/brands` | public | | `string[]` (distinct, sorted) |
 | GET | `/products/:id` | public | | `Product` (404 if missing) |
+| GET | `/products/:id/image?v=` | public | | The bytes of a legacy inline (base64) photo. Product responses link here instead of embedding `data:` images; with the current `v` it is cached for a year (404 if the product has no inline raster image) |
 | POST | `/products` | admin | `ProductInput` | `Product` (201) |
 | PUT | `/products/:id` | admin | `ProductUpdateInput` (no `stock`) | `Product` |
 | PATCH | `/products/:id/stock` | admin | `StockAdjustInput` `{ delta, note? }` | `Product`; 409 if the result would be below 0 |

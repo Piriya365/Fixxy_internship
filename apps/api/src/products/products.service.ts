@@ -7,6 +7,7 @@ import type { ProductInputDto, ProductUpdateDto } from "./dto/product-input.dto.
 import type { StockAdjustDto } from "./dto/stock-adjust.dto.js";
 import { DEFAULT_IMAGE_URL, toProduct } from "./product.mapper.js";
 import { ProductsRepository } from "./products.repository.js";
+import { isServedImageUrl } from "./product-image.js";
 
 /** Fields an admin edit writes (never stock). `image` mirrors `imageUrl` so the legacy app keeps working. */
 function editFields(dto: ProductUpdateDto): DocumentData {
@@ -69,6 +70,11 @@ export class ProductsService {
     return toProduct(doc);
   }
 
+  /** The product as stored, image included as-is (the controller swaps inline images for a URL). */
+  getStored(id: string): Promise<Product> {
+    return this.get(id);
+  }
+
   async create(dto: ProductInputDto): Promise<Product> {
     const now = toTimestamp(this.clock.now());
     const doc = await this.repo.create({ ...editFields(dto), stock: dto.stock, createdAt: now, updatedAt: now });
@@ -77,7 +83,14 @@ export class ProductsService {
 
   /** PUT replaces everything except stock: omitted optional fields fall back to their defaults. */
   async update(id: string, dto: ProductUpdateDto): Promise<Product> {
-    const doc = await this.repo.update(id, { ...editFields(dto), updatedAt: toTimestamp(this.clock.now()) });
+    const fields = editFields(dto);
+    // The form sends back the image URL it was given. For an inline image that is our own served URL:
+    // keep the stored image rather than overwrite it with a link to itself.
+    if (isServedImageUrl(dto.imageUrl, id)) {
+      delete fields["imageUrl"];
+      delete fields["image"];
+    }
+    const doc = await this.repo.update(id, { ...fields, updatedAt: toTimestamp(this.clock.now()) });
     if (!doc) throw new NotFoundException("Product not found");
     return toProduct(doc);
   }

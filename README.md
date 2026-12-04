@@ -47,4 +47,5 @@ firebase deploy --only functions --project fixxymotorservice   # API as function
 The Next.js app runs on Cloudflare Workers (worker `fixxymotorshop`) through OpenNext (`apps/web/wrangler.jsonc`,
 `apps/web/open-next.config.ts`). Workers Builds settings: root directory `apps/web`, build command `pnpm cf:build`,
 deploy command `pnpm cf:deploy`, and the `NEXT_PUBLIC_*` values from `apps/web/.env.example` set as **build** variables
-(they are baked in at build time). `pnpm --filter @fixxy/web cf:preview` runs the built worker locally.
+(they are baked in at build time). Point `NEXT_PUBLIC_API_URL` at the function's Cloud Run URL
+(`https://api-…a.run.app/api`) rather than Hosting's `/api` rewrite: it skips a hop. `pnpm --filter @fixxy/web cf:preview` runs the built worker locally.
