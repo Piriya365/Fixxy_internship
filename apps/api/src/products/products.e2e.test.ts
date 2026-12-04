@@ -257,11 +257,52 @@ describe("products (e2e)", () => {
       });
     });
 
-    it("returns base64 data: images on READ untouched", async () => {
+    it("links base64 data: images instead of embedding them", async () => {
       const res = await h.http().get("/api/products/LegacyDataImage000001").expect(200);
-      expect(res.body.imageUrl).toBe("data:image/png;base64,iVBORw0KGgo=");
+      expect(res.body.imageUrl).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/api\/products\/LegacyDataImage000001\/image\?v=[0-9a-f]{12}$/);
       expect(res.body.originalPrice).toBeNull();
       expect(res.body.isSale).toBe(false);
+      const listed = (await h.http().get("/api/products").query({ q: "legacy base64" }).expect(200)).body as Product[];
+      // Each h.http() call is a new server on a new port, so compare the path, not the origin.
+      expect(new URL(listed[0]!.imageUrl).pathname + new URL(listed[0]!.imageUrl).search).toBe(new URL(res.body.imageUrl).pathname + new URL(res.body.imageUrl).search);
+    });
+
+    it("serves the stored image bytes, cached for a year at the current version", async () => {
+      const { imageUrl } = (await h.http().get("/api/products/LegacyDataImage000001").expect(200)).body as Product;
+      const path = new URL(imageUrl).pathname + new URL(imageUrl).search;
+      const res = await h.http().get(path).buffer(true).expect(200);
+      expect(res.headers["content-type"]).toBe("image/png");
+      expect(res.headers["cache-control"]).toBe("public, max-age=31536000, immutable");
+      expect(res.headers["x-content-type-options"]).toBe("nosniff");
+      expect(Buffer.from(res.body as Buffer).equals(Buffer.from("iVBORw0KGgo=", "base64"))).toBe(true);
+    });
+
+    it("a stale or missing version is served but only cached briefly", async () => {
+      const res = await h.http().get("/api/products/LegacyDataImage000001/image?v=000000000000").expect(200);
+      expect(res.headers["cache-control"]).toBe("public, max-age=300");
+      await h.http().get("/api/products/LegacyDataImage000001/image").expect(200);
+    });
+
+    it("404 when there is no stored image to serve: a path image, an SVG, or a missing product", async () => {
+      await h.http().get(`/api/products/${legacyId}/image`).expect(404);
+      await h.put("products", "LegacySvgImage0000001", { name: "Svg", brand: "SvgOnly", price: 1, image: "data:image/svg+xml;base64,PHN2Zy8+" });
+      await h.http().get("/api/products/LegacySvgImage0000001/image").expect(404);
+      const svg = (await h.http().get("/api/products/LegacySvgImage0000001").expect(200)).body as Product;
+      expect(svg.imageUrl.startsWith("data:")).toBe(true); // not servable, so not swapped for a dead link
+      await h.http().get(`/api/products/${MISSING}/image`).expect(404);
+    });
+
+    it("an admin edit that sends the served URL back keeps the stored image", async () => {
+      const before = (await h.http().get("/api/products/LegacyDataImage000001").expect(200)).body as Product;
+      await h
+        .http()
+        .put("/api/products/LegacyDataImage000001")
+        .set("Authorization", adminAuth)
+        .send({ name: "Legacy Base64 Part", brand: "OldBrand", category: "parts", price: 99, imageUrl: before.imageUrl })
+        .expect(200);
+      const after = (await h.http().get("/api/products/LegacyDataImage000001").expect(200)).body as Product;
+      expect(new URL(after.imageUrl).search).toBe(new URL(before.imageUrl).search); // same version: same stored image
+      await h.http().get("/api/products/LegacyDataImage000001/image").expect(200);
     });
 
     it("legacy docs take part in list, filters and brands using their mapped values", async () => {
