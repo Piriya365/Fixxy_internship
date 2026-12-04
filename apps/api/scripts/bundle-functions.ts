@@ -22,7 +22,7 @@ await build({
   outfile: `${outDir}/index.js`,
   bundle: true,
   platform: "node",
-  target: "node20",
+  target: "node24",
   format: "cjs",
   external,
   keepNames: true, // Nest uses class names for providers and error messages
@@ -31,6 +31,6 @@ await build({
 
 writeFileSync(
   `${outDir}/package.json`,
-  JSON.stringify({ name: "fixxy-api-functions", private: true, main: "index.js", engines: { node: "20" }, dependencies: runtimeDeps }, null, 2) + "\n",
+  JSON.stringify({ name: "fixxy-api-functions", private: true, main: "index.js", engines: { node: "24" }, dependencies: runtimeDeps }, null, 2) + "\n",
 );
 console.log(`Functions source written to ${outDir}`);

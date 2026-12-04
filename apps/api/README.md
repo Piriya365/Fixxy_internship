@@ -20,7 +20,7 @@ Admins: set `role: "admin"` on `users/{uid}` in the Firebase console (the API ne
 - `db:seed [--apply]` / `db:backfill [--stock=N] [--apply]` - operator scripts; **dry-run unless `--apply`**, and they print the target project first.
 
 ## Deploy (owner only; never automated)
-`firebase.json` at the repo root defines Firestore rules/indexes and the `api` 2nd-gen function (asia-southeast1, Node 20).
+`firebase.json` at the repo root defines Firestore rules/indexes and the `api` 2nd-gen function (asia-southeast1, Node 24).
 ```bash
 firebase deploy --only firestore:rules,firestore:indexes --project fixxymotorservice
 firebase deploy --only functions --project fixxymotorservice    # predeploy builds and installs the function's dependencies

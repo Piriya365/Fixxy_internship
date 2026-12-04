@@ -7,10 +7,10 @@
     {
       "source": "apps/api/dist/functions",
       "codebase": "default",
-      "runtime": "nodejs20",
+      "runtime": "nodejs24",
       "predeploy": [
         "pnpm --filter @fixxy/api build",
-        "npm --prefix \"$RESOURCE_DIR\" install --omit=dev --ignore-scripts --no-audit --no-fund"
+        "npm --prefix \"$RESOURCE_DIR\" install --omit dev --ignore-scripts --no-audit --no-fund"
       ]
     }
   ],
